@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import SimpleBarChart from "../components/SimpleBarChart.vue";
 import type { FeatureRow, RiskRow } from "../types";
-import { fmtCount, fmtPct, riskColor } from "../utils/format";
+import { cleanFeature, fmtCount, fmtPct, riskColor } from "../utils/format";
 
 const props = defineProps<{
   sizeRisk: RiskRow[];
@@ -59,18 +59,6 @@ const keyDrivers = computed(() => [
     detail: `${(props.features[0]?.importance ?? 0).toFixed(2)} relative importance`,
   },
 ]);
-
-function cleanFeature(value: string): string {
-  return value
-    .replace("SIZE_CLEAN", "Wildlife size")
-    .replace("AC_MASS", "Aircraft mass")
-    .replace("NUM_STRUCK", "Number struck")
-    .replace("FAAREGION", "FAA region")
-    .replace("PHASE_OF_FLIGHT", "Flight phase")
-    .replace("ALTITUDE_GROUP", "Altitude group")
-    .replace("DISTANCE_GROUP", "Airport distance")
-    .replace(/_/g, " ");
-}
 
 function matrixX(count: number): number {
   const scale = Math.log10(count + 1) / Math.log10(maxCount.value + 1);

@@ -26,3 +26,15 @@ export function riskColor(rate: number): string {
   if (level === "Moderate") return "#f3d34a";
   return "#54d19a";
 }
+
+export function cleanFeature(value: string): string {
+  return value
+    .replace("SIZE_CLEAN", "Wildlife size")
+    .replace("AC_MASS", "Aircraft mass")
+    .replace("NUM_STRUCK", "Number struck")
+    .replace("FAAREGION", "FAA region")
+    .replace("PHASE_OF_FLIGHT", "Flight phase")
+    .replace("ALTITUDE_GROUP", "Altitude group")
+    .replace("DISTANCE_GROUP", "Airport distance")
+    .replace(/_/g, " ");
+}

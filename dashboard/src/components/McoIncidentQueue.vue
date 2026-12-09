@@ -26,10 +26,6 @@ const visibleIncidents = computed(() =>
     status: queueOverrides[index]?.status ?? item.status ?? "NONE",
   })),
 );
-
-function shortId(id: string): string {
-  return id.replace("MCO-25-", "MCO-25-");
-}
 </script>
 
 <template>
@@ -59,7 +55,7 @@ function shortId(id: string): string {
           {{ item.display_time ?? "16:25" }}
           <b v-if="selectedId === item.report_id">NEW</b>
         </span>
-        <strong>{{ shortId(item.report_id) }}</strong>
+        <strong>{{ item.report_id }}</strong>
         <small>{{ item.PHASE_OF_FLIGHT }} <span>•</span> {{ item.surface_location }}</small>
         <em>{{ item.status ?? "NONE" }}</em>
       </button>

@@ -9,7 +9,7 @@ export async function loadCsv<T>(path: string): Promise<T[]> {
   return parseCsv(text) as T[];
 }
 
-export function parseCsv(text: string): Record<string, string | number>[] {
+function parseCsv(text: string): Record<string, string | number>[] {
   const rows = splitRows(text.trim());
   if (rows.length === 0) return [];
   const headers = splitLine(rows[0]).map((header) => header.trim());

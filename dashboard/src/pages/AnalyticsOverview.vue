@@ -4,15 +4,11 @@ import DonutChart from "../components/DonutChart.vue";
 import KpiCard from "../components/KpiCard.vue";
 import SimpleBarChart from "../components/SimpleBarChart.vue";
 import type { FeatureRow, MetricRow, MonthlyTrendRow, RiskRow, StrikeRecord, SummaryRow } from "../types";
-import { fmtCount, fmtPct } from "../utils/format";
+import { cleanFeature, fmtCount, fmtPct } from "../utils/format";
 
 const props = defineProps<{
   summary: SummaryRow;
-  monthly: MonthlyTrendRow[];
   finalMetric: MetricRow;
-  phaseRisk: RiskRow[];
-  sizeRisk: RiskRow[];
-  altitudeRisk: RiskRow[];
   speciesRisk: RiskRow[];
   features: FeatureRow[];
   metrics: MetricRow[];
@@ -79,18 +75,6 @@ const selectedFilters = computed(() =>
     ["Sky", selectedSky.value],
   ].filter(([, value]) => value !== "All")
 );
-
-function cleanFeature(value: string): string {
-  return value
-    .replace("SIZE_CLEAN", "Wildlife size")
-    .replace("AC_MASS", "Aircraft mass")
-    .replace("NUM_STRUCK", "Number struck")
-    .replace("FAAREGION", "FAA region")
-    .replace("PHASE_OF_FLIGHT", "Flight phase")
-    .replace("ALTITUDE_GROUP", "Altitude group")
-    .replace("DISTANCE_GROUP", "Airport distance")
-    .replace(/_/g, " ");
-}
 
 function uniqueValues(key: keyof StrikeRecord): string[] {
   return Array.from(new Set(props.records.map((row) => String(row[key] || "Unknown")))).sort();

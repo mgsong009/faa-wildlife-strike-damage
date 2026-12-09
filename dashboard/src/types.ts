@@ -35,30 +35,6 @@ export interface FeatureRow {
   importance: number;
 }
 
-export interface OperatorRow {
-  OPERATOR: string;
-  total: number;
-  damaged: number;
-  damage_rate: number;
-}
-
-export interface AirportRow {
-  AIRPORT: string;
-  LATITUDE: number;
-  LONGITUDE: number;
-  total: number;
-  damaged: number;
-  damage_rate: number;
-}
-
-export interface AirportProfileRow {
-  AIRPORT: string;
-  dominant_phase: string;
-  common_altitude_group: string;
-  common_size: string;
-  common_species: string;
-}
-
 export interface AirportConsoleSummaryRow {
   AIRPORT_ID: string;
   AIRPORT: string;
@@ -71,12 +47,6 @@ export interface AirportConsoleSummaryRow {
   top_phase_count: number;
   peak_months: string;
   peak_month_count: number;
-}
-
-export interface ConfusionRow {
-  rowLabel: string;
-  pred_0: number;
-  pred_1: number;
 }
 
 export interface MonthlyTrendRow {
