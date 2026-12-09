@@ -42,7 +42,5 @@ Thumbs.db
 modeling/01_data/
 modeling/02_models/
 modeling/03_predictions/
-modeling/submission_package/
-modeling/submission_package.zip
 *.pkl
 *.xlsx

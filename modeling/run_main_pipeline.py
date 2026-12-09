@@ -2,11 +2,8 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import sys
-import zipfile
 from pathlib import Path
-from xml.sax.saxutils import escape
 
 import joblib
 
@@ -62,7 +59,6 @@ DIRS = {
     "figures": PROJECT_DIR / "05_figures",
     "tables": PROJECT_DIR / "06_tables",
     "reports": PROJECT_DIR / "07_reports",
-    "submission": PROJECT_DIR / "submission_package",
 }
 
 # 필수 모델 3종입니다.
@@ -97,16 +93,6 @@ def ensure_dirs() -> None:
 
     for directory in DIRS.values():
         directory.mkdir(parents=True, exist_ok=True)
-    for subdir in ["data", "notebooks", "outputs/predictions", "outputs/metrics", "outputs/figures", "models", "report"]:
-        (DIRS["submission"] / subdir).mkdir(parents=True, exist_ok=True)
-
-
-def copy_source_data() -> None:
-    """원본 엑셀을 결과 폴더 안에도 복사해 재현 가능한 입력 파일을 남깁니다."""
-
-    target = DIRS["data"] / "processed_modeling_data_source.xlsx"
-    if not target.exists():
-        shutil.copy2(SOURCE_XLSX, target)
 
 
 def load_source() -> pd.DataFrame:
@@ -272,23 +258,6 @@ def plot_confusion_matrix(cm: np.ndarray) -> None:
     plt.close()
 
 
-def plot_named_confusion_matrix(cm: np.ndarray, title: str, output_path: Path) -> None:
-    """제출 패키지용 모델별 Confusion Matrix를 지정 파일명으로 저장합니다."""
-
-    plt.figure(figsize=(5, 4))
-    plt.imshow(cm, cmap="Blues")
-    plt.title(title)
-    plt.xticks([0, 1], ["Pred 0", "Pred 1"])
-    plt.yticks([0, 1], ["True 0", "True 1"])
-    for i in range(2):
-        for j in range(2):
-            plt.text(j, i, str(cm[i, j]), ha="center", va="center", color="black")
-    plt.colorbar(fraction=0.046, pad=0.04)
-    plt.tight_layout()
-    plt.savefig(output_path, dpi=160)
-    plt.close()
-
-
 def plot_curves(y_true: pd.Series, y_proba: np.ndarray) -> None:
     """최종 모델의 ROC Curve와 Precision-Recall Curve를 저장합니다."""
 
@@ -312,37 +281,6 @@ def plot_curves(y_true: pd.Series, y_proba: np.ndarray) -> None:
     plt.title("Precision-Recall Curve")
     plt.tight_layout()
     plt.savefig(DIRS["figures"] / "05_pr_curve.png", dpi=160)
-    plt.close()
-
-
-def plot_model_curves(y_true: pd.Series, model_probabilities: dict[str, np.ndarray]) -> None:
-    """제출 패키지 기준의 모델별 ROC/PR 통합 그래프를 저장합니다."""
-
-    plt.figure(figsize=(6, 4))
-    for model_name, y_proba in model_probabilities.items():
-        fpr, tpr, _ = roc_curve(y_true, y_proba)
-        auc = roc_auc_score(y_true, y_proba)
-        plt.plot(fpr, tpr, label=f"{MODEL_LABELS[model_name]} ({auc:.3f})")
-    plt.plot([0, 1], [0, 1], "--", color="#9CA3AF")
-    plt.xlabel("False Positive Rate")
-    plt.ylabel("True Positive Rate")
-    plt.title("ROC Curve by Model")
-    plt.legend(fontsize=8)
-    plt.tight_layout()
-    plt.savefig(DIRS["submission"] / "outputs" / "figures" / "roc_curve.png", dpi=160)
-    plt.close()
-
-    plt.figure(figsize=(6, 4))
-    for model_name, y_proba in model_probabilities.items():
-        precision, recall, _ = precision_recall_curve(y_true, y_proba)
-        ap = average_precision_score(y_true, y_proba)
-        plt.plot(recall, precision, label=f"{MODEL_LABELS[model_name]} ({ap:.3f})")
-    plt.xlabel("Recall")
-    plt.ylabel("Precision")
-    plt.title("Precision-Recall Curve by Model")
-    plt.legend(fontsize=8)
-    plt.tight_layout()
-    plt.savefig(DIRS["submission"] / "outputs" / "figures" / "pr_curve.png", dpi=160)
     plt.close()
 
 
@@ -480,252 +418,6 @@ def write_reports(
         encoding="utf-8",
     )
 
-    (DIRS["reports"] / "presentation_key_messages.md").write_text(
-        "\n".join(
-            [
-                "# Presentation Key Messages",
-                "",
-                "1. This project predicts aircraft damage risk after FAA wildlife strike incidents.",
-                "2. The target class is imbalanced, with damage cases around 7%.",
-                "3. Leakage-prone post-incident fields such as DAMAGE_LEVEL, STR_*, and ING_* were excluded.",
-                "4. Final model selection focused on Recall and F1, not Accuracy.",
-                "5. Validation data was used for threshold selection, while Test data was used only for final evaluation.",
-            ]
-        ),
-        encoding="utf-8",
-    )
-
-
-def write_minimal_docx(path: Path, title: str, lines: list[str]) -> None:
-    """외부 문서 라이브러리 없이 간단한 Word 문서를 생성합니다.
-
-    제출 패키지의 preprocessing_log.docx처럼 형식보다 내용 기록이 중요한 문서에 사용합니다.
-    """
-
-    paragraphs = [title] + lines
-    body = "".join(
-        f"<w:p><w:r><w:t>{escape(str(paragraph))}</w:t></w:r></w:p>"
-        for paragraph in paragraphs
-    )
-    document_xml = (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-        f"<w:body>{body}<w:sectPr/></w:body></w:document>"
-    )
-    content_types = (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-        '<Default Extension="xml" ContentType="application/xml"/>'
-        '<Override PartName="/word/document.xml" '
-        'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
-        "</Types>"
-    )
-    rels = (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-        '<Relationship Id="rId1" '
-        'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
-        'Target="word/document.xml"/>'
-        "</Relationships>"
-    )
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as docx:
-        docx.writestr("[Content_Types].xml", content_types)
-        docx.writestr("_rels/.rels", rels)
-        docx.writestr("word/document.xml", document_xml)
-
-
-def write_notebook(path: Path, title: str, markdown_lines: list[str], code_lines: list[str]) -> None:
-    """로드맵에서 요구한 ipynb 파일명을 맞추기 위한 실행 가능한 노트북 틀을 만듭니다."""
-
-    notebook = {
-        "cells": [
-            {
-                "cell_type": "markdown",
-                "metadata": {},
-                "source": [f"# {title}\n"] + [f"{line}\n" for line in markdown_lines],
-            },
-            {
-                "cell_type": "code",
-                "execution_count": None,
-                "metadata": {},
-                "outputs": [],
-                "source": [f"{line}\n" for line in code_lines],
-            },
-        ],
-        "metadata": {
-            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-            "language_info": {"name": "python", "pygments_lexer": "ipython3"},
-        },
-        "nbformat": 4,
-        "nbformat_minor": 5,
-    }
-    path.write_text(json.dumps(notebook, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def write_submission_package(
-    splits,
-    feature_names: list[str],
-    metrics: pd.DataFrame,
-    final_metrics: pd.DataFrame,
-    selected_key: str,
-    selected_threshold: dict[str, float | str],
-    validation_probs: dict[str, np.ndarray],
-    test_predictions: dict[str, np.ndarray],
-    leakage_columns: list[str],
-    duplicate_count: int,
-) -> None:
-    """8주차 로드맵 제출 파일명에 맞춘 패키지를 생성합니다."""
-
-    package = DIRS["submission"]
-    data_dir = package / "data"
-    outputs = package / "outputs"
-    predictions_dir = outputs / "predictions"
-    metrics_dir = outputs / "metrics"
-    figures_dir = outputs / "figures"
-    models_dir = package / "models"
-    report_dir = package / "report"
-    notebooks_dir = package / "notebooks"
-
-    copy_pairs = [
-        (DIRS["data"] / "X_train.csv", data_dir / "X_train.csv"),
-        (DIRS["data"] / "X_test.csv", data_dir / "X_test.csv"),
-        (DIRS["data"] / "y_train.csv", data_dir / "y_train.csv"),
-        (DIRS["data"] / "y_test.csv", data_dir / "y_test.csv"),
-        (DIRS["predictions"] / "logistic_predictions.csv", predictions_dir / "logistic_predictions.csv"),
-        (DIRS["predictions"] / "tree_predictions.csv", predictions_dir / "tree_predictions.csv"),
-        (DIRS["predictions"] / "rf_predictions.csv", predictions_dir / "rf_predictions.csv"),
-        (DIRS["metrics"] / "metrics_table.csv", metrics_dir / "metrics_table.csv"),
-        (DIRS["metrics"] / "final_model_metrics.csv", metrics_dir / "final_model_metrics.csv"),
-        (DIRS["metrics"] / "final_confusion_matrix.csv", metrics_dir / "final_confusion_matrix.csv"),
-        (DIRS["models"] / "logistic_model.pkl", models_dir / "logistic_model.pkl"),
-        (DIRS["models"] / "tree_model.pkl", models_dir / "tree_model.pkl"),
-        (DIRS["models"] / "rf_model.pkl", models_dir / "rf_model.pkl"),
-        (DIRS["models"] / "final_model.pkl", models_dir / "final_model.pkl"),
-        (DIRS["reports"] / "final_model_selection.md", report_dir / "최종모델_선정근거.md"),
-        (DIRS["reports"] / "insight_summary.md", report_dir / "최종_인사이트_요약본.md"),
-        (DIRS["reports"] / "limitations.md", report_dir / "데이터처리_및_한계정리.md"),
-    ]
-    for source, target in copy_pairs:
-        shutil.copy2(source, target)
-
-    pd.DataFrame({"feature": feature_names}).to_csv(data_dir / "feature_columns.csv", index=False, encoding="utf-8-sig")
-
-    split_summary = pd.DataFrame(
-        [
-            {"split": "train", "rows": len(splits.X_train), "damage_rate": float(splits.y_train.mean())},
-            {"split": "test", "rows": len(splits.X_test), "damage_rate": float(splits.y_test.mean())},
-            {"split": "fit", "rows": len(splits.X_fit), "damage_rate": float(splits.y_fit.mean())},
-            {"split": "valid", "rows": len(splits.X_valid), "damage_rate": float(splits.y_valid.mean())},
-        ]
-    )
-    column_check = pd.DataFrame(
-        {
-            "check_item": ["X_train_columns", "X_test_columns", "columns_match"],
-            "value": [splits.X_train.shape[1], splits.X_test.shape[1], list(splits.X_train.columns) == list(splits.X_test.columns)],
-        }
-    )
-    leakage_check = pd.DataFrame({"excluded_leakage_column": leakage_columns})
-    with pd.ExcelWriter(metrics_dir / "평가데이터_검증표.xlsx", engine="openpyxl") as writer:
-        split_summary.to_excel(writer, sheet_name="split_summary", index=False)
-        column_check.to_excel(writer, sheet_name="column_check", index=False)
-        leakage_check.to_excel(writer, sheet_name="leakage_check", index=False)
-
-    threshold_rows = []
-    roc_auc = float(roc_auc_score(splits.y_valid, validation_probs[selected_key]))
-    for threshold in [0.5, 0.4, 0.3, 0.2]:
-        y_pred = (validation_probs[selected_key] >= threshold).astype(int)
-        threshold_rows.append(
-            {
-                "model": MODEL_LABELS[selected_key],
-                "threshold": threshold,
-                "accuracy": float(accuracy_score(splits.y_valid, y_pred)),
-                "precision": float(precision_score(splits.y_valid, y_pred, zero_division=0)),
-                "recall": float(recall_score(splits.y_valid, y_pred, zero_division=0)),
-                "f1": float(f1_score(splits.y_valid, y_pred, zero_division=0)),
-                "roc_auc": roc_auc,
-            }
-        )
-    pd.DataFrame(threshold_rows).to_csv(metrics_dir / "threshold_result.csv", index=False, encoding="utf-8-sig")
-
-    shutil.copy2(DIRS["figures"] / "02_model_performance_bar.png", figures_dir / "model_performance_bar.png")
-    for model_name, y_proba in test_predictions.items():
-        y_pred = (y_proba >= 0.5).astype(int)
-        cm = confusion_matrix(splits.y_test, y_pred)
-        plot_named_confusion_matrix(cm, f"{MODEL_LABELS[model_name]} Confusion Matrix", figures_dir / f"confusion_matrix_{model_name}.png")
-    plot_model_curves(splits.y_test, test_predictions)
-    shutil.copy2(DIRS["figures"] / "07_feature_importance_top20.png", figures_dir / "feature_importance.png")
-    shutil.copy2(DIRS["figures"] / "08_condition_damage_rate.png", figures_dir / "condition_damage_rate.png")
-
-    write_minimal_docx(
-        report_dir / "preprocessing_log.docx",
-        "전처리 로그",
-        [
-            "원본 데이터: faa_wildlife_strikes.xlsx / Final_Dataset",
-            "목표변수: Damage_Binary",
-            "중복 행 처리: 전체 중복 행 5건 제거 후 모델링 데이터 생성",
-            "입력변수: 8주차 기준 Main Feature 15개 사용",
-            "제외변수: DAMAGE_LEVEL, DAM_*, STR_*, ING_* 등 누수 위험 변수 제외",
-            "희소 범주 처리: train 기준 빈도 50 미만 범주는 Other로 통합",
-            "인코딩: train 기준 One-Hot Encoder fit, validation/test에는 transform만 적용",
-            "분할: Train/Test 80:20 stratify 적용, Train 내부 validation 추가 분리",
-        ],
-    )
-
-    write_notebook(
-        notebooks_dir / "01_preprocessing_pipeline.ipynb",
-        "Preprocessing Pipeline",
-        ["8주차 변수목록표 기준으로 전처리와 분할 산출물을 생성합니다."],
-        ["# 전체 파이프라인 실행", "%run ../../run_main_pipeline.py"],
-    )
-    write_notebook(
-        notebooks_dir / "02_model_training.ipynb",
-        "Model Training",
-        ["Logistic Regression, Decision Tree, RandomForest 모델 학습 결과를 확인합니다."],
-        ["import pandas as pd", "pd.read_csv('../outputs/metrics/metrics_table.csv')"],
-    )
-    write_notebook(
-        notebooks_dir / "03_model_evaluation.ipynb",
-        "Model Evaluation",
-        ["모델별 성능표, threshold 실험, confusion matrix, ROC/PR 산출물을 확인합니다."],
-        ["import pandas as pd", "pd.read_csv('../outputs/metrics/threshold_result.csv')"],
-    )
-    write_notebook(
-        notebooks_dir / "04_interpretation_visualization.ipynb",
-        "Interpretation Visualization",
-        ["Feature Importance와 조건별 손상률 그래프를 확인합니다."],
-        ["import pandas as pd", "pd.read_csv('../../06_tables/feature_importance.csv').head(20)"],
-    )
-    write_notebook(
-        notebooks_dir / "modeling_main.ipynb",
-        "Modeling Main",
-        ["제출 패키지 전체 실행 진입점입니다."],
-        ["# 전체 Main Pipeline 실행", "%run ../../run_main_pipeline.py"],
-    )
-
-    with zipfile.ZipFile(outputs / "presentation_figures.zip", "w", zipfile.ZIP_DEFLATED) as zipped:
-        for figure in figures_dir.glob("*.png"):
-            zipped.write(figure, arcname=figure.name)
-
-    package_zip = PROJECT_DIR / "submission_package.zip"
-    with zipfile.ZipFile(package_zip, "w", zipfile.ZIP_DEFLATED) as zipped:
-        for file_path in package.rglob("*"):
-            if file_path.is_file():
-                zipped.write(file_path, arcname=file_path.relative_to(package.parent))
-
-    summary_lines = [
-        "# 제출 패키지 요약",
-        "",
-        "- 기준 문서: 8주차 모델링 설계/변수목록/모델실험/평가시각화 계획 반영",
-        f"- 최종 모델: {MODEL_LABELS[selected_key]}",
-        f"- 선택 threshold: {float(selected_threshold['threshold']):.2f}",
-        f"- threshold 선택 기준: {selected_threshold['criterion']}",
-        f"- Test Recall: {float(final_metrics.iloc[0]['recall']):.4f}",
-        f"- Test F1: {float(final_metrics.iloc[0]['f1']):.4f}",
-        f"- 원본 중복 제거 행 수: {duplicate_count}",
-    ]
-    (package / "README_SUBMISSION.md").write_text("\n".join(summary_lines), encoding="utf-8")
-
 
 def main() -> None:
     """Main Pipeline 전체 실행 순서입니다.
@@ -735,7 +427,6 @@ def main() -> None:
     """
 
     ensure_dirs()
-    copy_source_data()
     raw = load_source()
 
     # 원본 데이터 품질과 누수 후보는 보고서에 남기되,
@@ -877,19 +568,6 @@ def main() -> None:
         leakage_columns,
         duplicate_count,
         final_metrics,
-    )
-
-    write_submission_package(
-        splits,
-        feature_names,
-        metrics,
-        final_metrics,
-        selected_key,
-        selected_threshold,
-        validation_probs,
-        test_predictions,
-        leakage_columns,
-        duplicate_count,
     )
 
     summary = {
