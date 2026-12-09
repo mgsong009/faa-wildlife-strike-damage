@@ -11,12 +11,14 @@ const props = defineProps<{
 
 defineEmits<{ select: [id: string] }>();
 
+// Fixed display slots on the illustration. FAA reports give only the airport, not where on the airfield
+// a strike happened, so these positions are layout slots, not incident locations.
 const overlayMarkers = [
-  { x: 70.5, y: 68.3 },
-  { x: 71.5, y: 11.6 },
-  { x: 83.0, y: 46.5 },
-  { x: 29.6, y: 11.0 },
-  { x: 27.8, y: 80.1 },
+  { x: 70.5, y: 67.7 },
+  { x: 71.3, y: 11.5 },
+  { x: 82.4, y: 45.9 },
+  { x: 29.5, y: 11.0 },
+  { x: 27.4, y: 80.2 },
   { x: 60.4, y: 11.5 },
   { x: 19.0, y: 29.0 },
   { x: 31.5, y: 45.4 },

@@ -1487,8 +1487,9 @@ svg text.matrix-label {
   position: absolute;
   inset: 5px;
   content: "";
+  border: 2px solid rgba(255, 255, 255, 0.9);
   border-radius: inherit;
-  opacity: 0;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.55);
   transition:
     opacity 160ms ease,
     transform 160ms ease;
@@ -1496,20 +1497,22 @@ svg text.matrix-label {
 
 .mco-reference-hotspot.status-damaged::before {
   background: var(--mco-red);
+  box-shadow: 0 0 12px var(--mco-red);
 }
 
 .mco-reference-hotspot.status-possible::before {
   background: var(--mco-amber);
+  box-shadow: 0 0 12px var(--mco-amber);
 }
 
 .mco-reference-hotspot.status-none::before {
   background: var(--mco-green);
+  box-shadow: 0 0 12px var(--mco-green);
 }
 
 .mco-reference-hotspot:hover::before,
 .mco-reference-hotspot:focus-visible::before {
-  opacity: 0.82;
-  transform: scale(1.1);
+  transform: scale(1.2);
   box-shadow:
     0 0 0 3px rgba(223, 247, 255, 0.45),
     0 0 14px currentColor;
