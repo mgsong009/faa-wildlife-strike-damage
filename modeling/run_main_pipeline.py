@@ -354,7 +354,8 @@ def write_reports(
 ) -> None:
     """최종 발표와 검토에 바로 쓸 수 있는 Markdown 보고서 묶음을 작성합니다."""
 
-    target_counts = raw[TARGET].value_counts().sort_index()
+    # target 분포와 손상률은 중복 제거 후 모델링 데이터 기준입니다.
+    target_counts = modeling[TARGET].value_counts().sort_index()
     missing = modeling[MAIN_FEATURES].isna().mean().mul(100).round(2)
     (DIRS["reports"] / "data_check_summary.md").write_text(
         "\n".join(
@@ -366,7 +367,7 @@ def write_reports(
                 f"- Duplicate full rows: {duplicate_count:,}",
                 f"- Modeling rows after duplicate removal: {len(modeling):,}",
                 f"- Target counts: 0={int(target_counts.get(0, 0)):,}, 1={int(target_counts.get(1, 0)):,}",
-                f"- Damage rate: {raw[TARGET].mean():.4%}",
+                f"- Damage rate: {modeling[TARGET].mean():.4%}",
                 f"- Leakage columns detected and excluded: {', '.join(leakage_columns)}",
                 "",
                 "## Main Feature Missing Rate",
