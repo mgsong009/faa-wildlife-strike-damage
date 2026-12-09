@@ -1797,8 +1797,14 @@ svg text.matrix-label {
   gap: 8px;
 }
 
-.mco-species-list span,
 .mco-species-list strong {
+  display: flex;
+  justify-content: space-between;
+  color: #aac3d6;
+  font-size: 0.76rem;
+}
+
+.mco-species-list span {
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr) auto;
   gap: 8px;
@@ -1869,9 +1875,25 @@ svg text.matrix-label {
 
 .bar-row {
   display: grid;
-  grid-template-columns: minmax(112px, 1fr) minmax(130px, 2fr) 66px;
-  gap: 10px;
-  align-items: center;
+  grid-template-areas:
+    "label value"
+    "track track";
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: end;
+}
+
+.bar-row .bar-label {
+  grid-area: label;
+}
+
+.bar-row .bar-track {
+  grid-area: track;
+}
+
+.bar-row strong {
+  grid-area: value;
+  white-space: nowrap;
 }
 
 .bar-label span,
@@ -1990,7 +2012,6 @@ svg text.matrix-label {
     grid-template-columns: 1fr;
   }
 
-  .bar-row,
   .driver-row {
     grid-template-columns: 1fr;
   }

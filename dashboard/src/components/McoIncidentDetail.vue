@@ -5,7 +5,7 @@ defineProps<{ incident: IncidentRow | undefined }>();
 
 function scoreDots(score: number | undefined): string {
   const rounded = Math.max(1, Math.min(5, Math.round(score ?? 1)));
-  return "#".repeat(rounded) + "-".repeat(5 - rounded);
+  return "●".repeat(rounded) + "○".repeat(5 - rounded);
 }
 </script>
 

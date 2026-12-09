@@ -36,6 +36,14 @@ export function cleanFeature(value: string): string {
     .replace("PHASE_OF_FLIGHT", "Flight phase")
     .replace("ALTITUDE_GROUP", "Altitude group")
     .replace("DISTANCE_GROUP", "Airport distance")
+    .replace("INCIDENT_MONTH", "Incident month")
+    .replace("TIME_OF_DAY", "Time of day")
+    .replace("AC_CLASS", "Aircraft class")
+    .replace("TYPE_ENG", "Engine type")
+    .replace("NUM_ENGS", "Engine count")
+    .replace("SKY_CLEAN", "Sky condition")
+    .replace(/^SPECIES$/, "Species")
+    .replace(/^STATE$/, "State")
     .replace(/_/g, " ");
 }
 

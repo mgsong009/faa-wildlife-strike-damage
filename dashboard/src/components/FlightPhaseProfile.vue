@@ -25,16 +25,16 @@ const points = [
       class="profile-altitude-band"
       d="M80 250 C220 220 300 200 390 150 C500 88 570 94 666 132 C760 170 842 226 922 254"
     />
-    <text x="468" y="64" class="phase-axis-label">Historical phase damage profile</text>
+    <text x="62" y="36" class="phase-axis-label">Historical phase damage profile</text>
     <g v-for="(row, index) in rows.slice(0, 6)" :key="row.category">
       <circle
         :cx="points[index].x"
         :cy="points[index].y"
-        :r="selected === row.category ? 28 : 22"
+        :r="selected === row.category ? 32 : 27"
         :fill="riskColor(row.damage_rate)"
         :class="{ selected: selected === row.category }"
       />
-      <text :x="points[index].x" :y="points[index].y - 36" text-anchor="middle">{{ row.category }}</text>
+      <text :x="points[index].x" :y="points[index].y - 40" text-anchor="middle">{{ row.category }}</text>
       <text :x="points[index].x" :y="points[index].y + 5" text-anchor="middle" class="inside">
         {{ fmtPct(row.damage_rate) }}
       </text>
