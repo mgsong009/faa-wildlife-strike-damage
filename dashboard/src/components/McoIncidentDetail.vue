@@ -31,7 +31,6 @@ function scoreDots(score: number | undefined): string {
       <div><span>NT</span><small>Notes</small><strong>{{ incident?.notes }}</strong></div>
     </div>
 
-    <button type="button" class="mco-report-button">View Full Report</button>
     <p class="mco-detail-disclaimer">Historical FAA wildlife strike reports. Not real-time airport operations.</p>
   </aside>
 </template>

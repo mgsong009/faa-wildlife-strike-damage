@@ -1186,15 +1186,6 @@ svg text.matrix-label {
   font-weight: 900;
 }
 
-.mco-kpi-module .up,
-.mco-kpi-module .down {
-  color: var(--mco-green);
-}
-
-.mco-kpi-module .warn {
-  color: var(--mco-amber);
-}
-
 .mco-kpi-module.tone-amber .mco-kpi-icon {
   color: var(--mco-amber);
   stroke: var(--mco-amber);
@@ -1203,70 +1194,6 @@ svg text.matrix-label {
 .mco-kpi-module.tone-green .mco-kpi-icon {
   color: var(--mco-green);
   stroke: var(--mco-green);
-}
-
-.mco-kpi-module.filter button {
-  width: 100%;
-  height: 36px;
-  margin-top: 5px;
-  padding: 0 10px;
-  border: 1px solid rgba(137, 172, 201, 0.24);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #edf7ff;
-  cursor: pointer;
-}
-
-.mco-kpi-module.filter {
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 10px;
-  padding: 14px;
-}
-
-.mco-kpi-module.filter .mco-kpi-icon {
-  width: 36px;
-  height: 36px;
-}
-
-.mco-kpi-module.filter .mco-kpi-icon svg {
-  width: 23px;
-  height: 23px;
-}
-
-.mco-kpi-module.filter strong {
-  font-size: 0.64rem;
-  line-height: 1.12;
-  white-space: nowrap;
-}
-
-.mco-kpi-module.filter button span {
-  display: inline-block;
-  position: relative;
-  width: 14px;
-  height: 2px;
-  margin-left: 8px;
-  border: 0;
-  background: currentColor;
-  opacity: 0.7;
-}
-
-.mco-kpi-module.filter button span::before,
-.mco-kpi-module.filter button span::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  height: 2px;
-  background: currentColor;
-}
-
-.mco-kpi-module.filter button span::before {
-  top: -5px;
-  width: 18px;
-}
-
-.mco-kpi-module.filter button span::after {
-  top: 5px;
-  width: 8px;
 }
 
 .mco-ops-grid {
@@ -1304,8 +1231,7 @@ svg text.matrix-label {
   text-transform: uppercase;
 }
 
-.mco-card-title span,
-.mco-card-title button {
+.mco-card-title span {
   color: #aac3d6;
   font-size: 0.76rem;
 }
@@ -1320,17 +1246,9 @@ svg text.matrix-label {
   color: #dff4ff;
 }
 
-.mco-card-title button {
-  padding: 7px 10px;
-  border: 1px solid rgba(71, 216, 255, 0.35);
-  border-radius: 4px;
-  background: rgba(31, 143, 255, 0.1);
-  color: #edf7ff;
-}
-
 .mco-incident-queue {
   display: grid;
-  grid-template-rows: 44px 46px minmax(0, 1fr) 30px;
+  grid-template-rows: 44px 46px minmax(0, 1fr);
   min-height: 0;
   height: 100%;
   overflow: hidden;
@@ -1341,50 +1259,18 @@ svg text.matrix-label {
 }
 
 .mco-sort-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 38px;
-  gap: 8px;
   padding: 0 12px 8px;
 }
 
-.mco-sort-button,
-.mco-filter-button {
+.mco-sort-label {
+  display: flex;
+  align-items: center;
   height: 36px;
+  padding: 0 10px;
   border: 1px solid rgba(137, 172, 201, 0.2);
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.045);
   color: #edf7ff;
-}
-
-.mco-sort-button {
-  width: 100%;
-  padding: 0 10px;
-  text-align: left;
-}
-
-.mco-sort-button span {
-  float: right;
-}
-
-.mco-filter-button {
-  display: grid;
-  place-items: center;
-  padding: 0;
-}
-
-.mco-filter-button span {
-  display: block;
-  width: 15px;
-  height: 6px;
-  border-top: 2px solid #a9c4d8;
-  border-bottom: 2px solid #a9c4d8;
-}
-
-.mco-filter-button span + span {
-  width: 10px;
-  margin-top: -13px;
-  margin-left: 6px;
-  border-bottom: 0;
 }
 
 .mco-queue-list {
@@ -1491,24 +1377,6 @@ svg text.matrix-label {
   font-size: 0.62rem;
   font-weight: 900;
   line-height: 16px;
-}
-
-.mco-queue-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: 0;
-  padding: 0 14px 10px;
-  border: 0;
-  background: transparent;
-  color: #9fb7c9;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-
-.mco-queue-footer span {
-  color: #dcefff;
 }
 
 .mco-queue-card.status-damaged em,
@@ -1732,17 +1600,6 @@ svg text.matrix-label {
   color: #b7cddd;
   font-style: normal;
   font-weight: 700;
-}
-
-.mco-report-button {
-  width: 100%;
-  margin-top: 12px;
-  padding: 9px 12px;
-  border: 1px solid rgba(31, 143, 255, 0.7);
-  border-radius: 5px;
-  background: linear-gradient(180deg, rgba(31, 143, 255, 0.78), rgba(21, 98, 177, 0.9));
-  color: #fff;
-  cursor: pointer;
 }
 
 .mco-detail-disclaimer {

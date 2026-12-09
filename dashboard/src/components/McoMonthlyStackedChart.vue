@@ -2,7 +2,7 @@
 import type { McoMonthlyStatusRow } from "../types";
 import { fmtCount } from "../utils/format";
 
-const props = defineProps<{ rows: McoMonthlyStatusRow[] }>();
+const props = defineProps<{ rows: McoMonthlyStatusRow[]; peakMonths: number[] }>();
 const maxTotal = Math.max(...props.rows.map((row) => row.total_count), 1);
 </script>
 
@@ -21,7 +21,7 @@ const maxTotal = Math.max(...props.rows.map((row) => row.total_count), 1);
         v-for="row in rows"
         :key="row.INCIDENT_MONTH"
         class="mco-stacked-month"
-        :class="{ peak: row.INCIDENT_MONTH >= 8 && row.INCIDENT_MONTH <= 10 }"
+        :class="{ peak: peakMonths.includes(row.INCIDENT_MONTH) }"
       >
         <div class="mco-stack" :style="{ height: `${Math.max(28, (row.total_count / maxTotal) * 104)}px` }">
           <b class="damaged" :style="{ flexGrow: row.damaged_count }"></b>

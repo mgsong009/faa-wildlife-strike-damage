@@ -38,3 +38,13 @@ export function cleanFeature(value: string): string {
     .replace("DISTANCE_GROUP", "Airport distance")
     .replace(/_/g, " ");
 }
+
+export const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "Aug-Sep" -> [8, 9]; unknown tokens are dropped.
+export function parseMonthList(value: string | undefined): number[] {
+  return String(value ?? "")
+    .split(/[-/,\s]+/)
+    .map((token) => MONTH_ABBR.indexOf(token.slice(0, 3)) + 1)
+    .filter((month) => month > 0);
+}
