@@ -40,8 +40,8 @@ const filteredRecords = computed(() =>
       (selectedDistance.value === "All" || categoryValue(row, "DISTANCE_GROUP") === selectedDistance.value) &&
       (selectedNumberStruck.value === "All" || categoryValue(row, "NUM_STRUCK") === selectedNumberStruck.value) &&
       (selectedAircraftMass.value === "All" || categoryValue(row, "AC_MASS") === selectedAircraftMass.value) &&
-      (selectedSky.value === "All" || categoryValue(row, "SKY_CLEAN") === selectedSky.value)
-  )
+      (selectedSky.value === "All" || categoryValue(row, "SKY_CLEAN") === selectedSky.value),
+  ),
 );
 
 const filteredSummary = computed(() => {
@@ -53,17 +53,35 @@ const filteredSummary = computed(() => {
 const filteredMonthly = computed(() => groupByMonth(filteredRecords.value));
 const monthMax = computed(() => Math.max(...filteredMonthly.value.map((row) => row.total_count), 1));
 const phaseBars = computed(() =>
-  groupRate(filteredRecords.value, "PHASE_OF_FLIGHT").map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count }))
+  groupRate(filteredRecords.value, "PHASE_OF_FLIGHT").map((row) => ({
+    label: row.category,
+    value: row.damage_rate,
+    count: row.total_count,
+  })),
 );
 const sizeBars = computed(() =>
-  groupRate(filteredRecords.value, "SIZE_CLEAN").map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count }))
+  groupRate(filteredRecords.value, "SIZE_CLEAN").map((row) => ({
+    label: row.category,
+    value: row.damage_rate,
+    count: row.total_count,
+  })),
 );
 const altitudeBars = computed(() =>
-  groupRate(filteredRecords.value, "ALTITUDE_GROUP").map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count }))
+  groupRate(filteredRecords.value, "ALTITUDE_GROUP").map((row) => ({
+    label: row.category,
+    value: row.damage_rate,
+    count: row.total_count,
+  })),
 );
-const speciesBars = props.speciesRisk.slice(0, 8).map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count }));
-const featureBars = props.features.slice(0, 10).map((row) => ({ label: cleanFeature(row.feature), value: row.importance }));
-const modelBars = props.metrics.filter((row) => row.split === "test").map((row) => ({ label: row.model_name, value: row.f1 }));
+const speciesBars = props.speciesRisk
+  .slice(0, 8)
+  .map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count }));
+const featureBars = props.features
+  .slice(0, 10)
+  .map((row) => ({ label: cleanFeature(row.feature), value: row.importance }));
+const modelBars = props.metrics
+  .filter((row) => row.split === "test")
+  .map((row) => ({ label: row.model_name, value: row.f1 }));
 const selectedFilters = computed(() =>
   [
     ["Phase", selectedPhase.value],
@@ -73,7 +91,7 @@ const selectedFilters = computed(() =>
     ["Struck", selectedNumberStruck.value],
     ["Mass", selectedAircraftMass.value],
     ["Sky", selectedSky.value],
-  ].filter(([, value]) => value !== "All")
+  ].filter(([, value]) => value !== "All"),
 );
 
 // The CSV parser turns numeric-looking cells into numbers, so options and filters share one string form.
@@ -122,7 +140,9 @@ function groupRate(rows: StrikeRecord[], key: keyof StrikeRecord): RiskRow[] {
       damage_count: bucket.damage_count,
       damage_rate: bucket.total_count ? bucket.damage_count / bucket.total_count : 0,
       overall_damage_rate: filteredSummary.value.damageRate,
-      risk_lift: filteredSummary.value.damageRate ? bucket.damage_count / bucket.total_count / filteredSummary.value.damageRate : 0,
+      risk_lift: filteredSummary.value.damageRate
+        ? bucket.damage_count / bucket.total_count / filteredSummary.value.damageRate
+        : 0,
       min_count_pass: "True",
     }))
     .sort((a, b) => b.damage_rate - a.damage_rate)
@@ -138,31 +158,45 @@ function groupRate(rows: StrikeRecord[], key: keyof StrikeRecord): RiskRow[] {
       <div class="filter-group">
         <label class="filter-select">
           Phase of flight
-          <select v-model="selectedPhase"><option v-for="option in phaseOptions" :key="option">{{ option }}</option></select>
+          <select v-model="selectedPhase">
+            <option v-for="option in phaseOptions" :key="option">{{ option }}</option>
+          </select>
         </label>
         <label class="filter-select">
           Altitude group
-          <select v-model="selectedAltitude"><option v-for="option in altitudeOptions" :key="option">{{ option }}</option></select>
+          <select v-model="selectedAltitude">
+            <option v-for="option in altitudeOptions" :key="option">{{ option }}</option>
+          </select>
         </label>
         <label class="filter-select">
           Airport distance
-          <select v-model="selectedDistance"><option v-for="option in distanceOptions" :key="option">{{ option }}</option></select>
+          <select v-model="selectedDistance">
+            <option v-for="option in distanceOptions" :key="option">{{ option }}</option>
+          </select>
         </label>
         <label class="filter-select">
           Wildlife size
-          <select v-model="selectedSize"><option v-for="option in sizeOptions" :key="option">{{ option }}</option></select>
+          <select v-model="selectedSize">
+            <option v-for="option in sizeOptions" :key="option">{{ option }}</option>
+          </select>
         </label>
         <label class="filter-select">
           Number struck
-          <select v-model="selectedNumberStruck"><option v-for="option in numberStruckOptions" :key="option">{{ option }}</option></select>
+          <select v-model="selectedNumberStruck">
+            <option v-for="option in numberStruckOptions" :key="option">{{ option }}</option>
+          </select>
         </label>
         <label class="filter-select">
           Aircraft mass
-          <select v-model="selectedAircraftMass"><option v-for="option in aircraftMassOptions" :key="option">{{ option }}</option></select>
+          <select v-model="selectedAircraftMass">
+            <option v-for="option in aircraftMassOptions" :key="option">{{ option }}</option>
+          </select>
         </label>
         <label class="filter-select">
           Sky condition
-          <select v-model="selectedSky"><option v-for="option in skyOptions" :key="option">{{ option }}</option></select>
+          <select v-model="selectedSky">
+            <option v-for="option in skyOptions" :key="option">{{ option }}</option>
+          </select>
         </label>
       </div>
       <p class="fine-print">Interactive BI view. KPI and charts update from selected reported-incident filters.</p>
@@ -180,16 +214,39 @@ function groupRate(rows: StrikeRecord[], key: keyof StrikeRecord): RiskRow[] {
 
     <div class="analytics-main">
       <div class="kpi-strip compact">
-        <KpiCard label="Total Reports" :value="fmtCount(filteredSummary.total)" detail="reported incident records" tone="blue" />
-        <KpiCard label="Damaged Cases" :value="fmtCount(filteredSummary.damaged)" detail="target class = damaged" tone="amber" />
-        <KpiCard label="Overall Damage Rate" :value="fmtPct(filteredSummary.damageRate, 2)" detail="within selected reports" tone="green" />
+        <KpiCard
+          label="Total Reports"
+          :value="fmtCount(filteredSummary.total)"
+          detail="reported incident records"
+          tone="blue"
+        />
+        <KpiCard
+          label="Damaged Cases"
+          :value="fmtCount(filteredSummary.damaged)"
+          detail="target class = damaged"
+          tone="amber"
+        />
+        <KpiCard
+          label="Overall Damage Rate"
+          :value="fmtPct(filteredSummary.damageRate, 2)"
+          detail="within selected reports"
+          tone="green"
+        />
         <KpiCard label="Final Model" :value="summary.final_model" detail="selected validation model" tone="neutral" />
-        <KpiCard label="Threshold" :value="String(summary.final_threshold)" detail="damage review cut point" tone="neutral" />
+        <KpiCard
+          label="Threshold"
+          :value="String(summary.final_threshold)"
+          detail="damage review cut point"
+          tone="neutral"
+        />
       </div>
 
       <div class="overview-grid">
         <article class="panel span-2">
-          <div class="panel-title"><h2>Monthly damage rate and report volume</h2><span class="mode-chip">12 months</span></div>
+          <div class="panel-title">
+            <h2>Monthly damage rate and report volume</h2>
+            <span class="mode-chip">12 months</span>
+          </div>
           <div class="month-chart">
             <div v-for="row in filteredMonthly" :key="row.INCIDENT_MONTH" class="month-col">
               <i :style="{ height: `${Math.max((row.total_count / monthMax) * 150, 8)}px` }"></i>
@@ -198,20 +255,41 @@ function groupRate(rows: StrikeRecord[], key: keyof StrikeRecord): RiskRow[] {
             </div>
           </div>
         </article>
-        <article class="panel"><h2>Class balance</h2><DonutChart :value="filteredSummary.damageRate" label="damaged reports" tone="amber" /></article>
+        <article class="panel">
+          <h2>Class balance</h2>
+          <DonutChart :value="filteredSummary.damageRate" label="damaged reports" tone="amber" />
+        </article>
         <article class="panel">
           <h2>Model comparison</h2>
           <SimpleBarChart :rows="modelBars" />
           <div class="model-note">
             <b>Selection note</b>
-            <span>Decision Tree is kept as the demo model because its rule path is easier to explain in an inspection-support workflow, even though Random Forest has a slightly higher F1.</span>
+            <span
+              >Decision Tree is kept as the demo model because its rule path is easier to explain in an
+              inspection-support workflow, even though Random Forest has a slightly higher F1.</span
+            >
           </div>
         </article>
-        <article class="panel"><h2>Flight phase damage rate</h2><SimpleBarChart :rows="phaseBars" /></article>
-        <article class="panel"><h2>Wildlife size damage rate</h2><SimpleBarChart :rows="sizeBars" /></article>
-        <article class="panel"><h2>Altitude group damage rate</h2><SimpleBarChart :rows="altitudeBars" /></article>
-        <article class="panel"><h2>Feature importance top 10</h2><SimpleBarChart :rows="featureBars" value-label="number" /></article>
-        <article class="panel span-2"><h2>Top species damage rate</h2><SimpleBarChart :rows="speciesBars" /></article>
+        <article class="panel">
+          <h2>Flight phase damage rate</h2>
+          <SimpleBarChart :rows="phaseBars" />
+        </article>
+        <article class="panel">
+          <h2>Wildlife size damage rate</h2>
+          <SimpleBarChart :rows="sizeBars" />
+        </article>
+        <article class="panel">
+          <h2>Altitude group damage rate</h2>
+          <SimpleBarChart :rows="altitudeBars" />
+        </article>
+        <article class="panel">
+          <h2>Feature importance top 10</h2>
+          <SimpleBarChart :rows="featureBars" value-label="number" />
+        </article>
+        <article class="panel span-2">
+          <h2>Top species damage rate</h2>
+          <SimpleBarChart :rows="speciesBars" />
+        </article>
         <article class="panel">
           <h2>Confusion matrix summary</h2>
           <div class="metric-stack">
@@ -223,7 +301,10 @@ function groupRate(rows: StrikeRecord[], key: keyof StrikeRecord): RiskRow[] {
         </article>
         <article class="panel insight-panel">
           <h2>Analytical readout</h2>
-          <p>Large wildlife, high-altitude reports, and climb-phase events show materially higher damage rates than the overall baseline.</p>
+          <p>
+            Large wildlife, high-altitude reports, and climb-phase events show materially higher damage rates than the
+            overall baseline.
+          </p>
           <p>Use this page as the evidence layer for the operational workflow pages.</p>
         </article>
       </div>

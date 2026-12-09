@@ -11,9 +11,7 @@ const maxTotal = Math.max(...props.rows.map((row) => row.total_count), 1);
     <div class="mco-card-title">
       <h2>Incidents Over Time <span>(Monthly)</span></h2>
       <div class="mco-chart-legend">
-        <i class="damaged"></i> Damaged
-        <i class="possible"></i> Possible
-        <i class="none"></i> None
+        <i class="damaged"></i> Damaged <i class="possible"></i> Possible <i class="none"></i> None
       </div>
     </div>
     <div class="mco-stacked-bars">

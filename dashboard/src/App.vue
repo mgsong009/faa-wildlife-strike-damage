@@ -111,16 +111,18 @@ onMounted(async () => {
   }
 });
 
-const appReady = computed(() =>
-  !loading.value && !error.value && summary.value[0] && finalMetrics.value[0] && mcoSummary.value[0]
+const appReady = computed(
+  () => !loading.value && !error.value && summary.value[0] && finalMetrics.value[0] && mcoSummary.value[0],
 );
 const pageTitle = computed(() =>
-  activeTab.value === "analytics" ? "FAA Wildlife Strike Damage Analytics Overview" : "Wildlife Strike Damage Support System"
+  activeTab.value === "analytics"
+    ? "FAA Wildlife Strike Damage Analytics Overview"
+    : "Wildlife Strike Damage Support System",
 );
 const pageSubtitle = computed(() =>
   activeTab.value === "analytics"
     ? "Damage-risk analysis summary from reported wildlife strike incidents"
-    : "Post-strike damage review workflow from reported incident data"
+    : "Post-strike damage review workflow from reported incident data",
 );
 </script>
 

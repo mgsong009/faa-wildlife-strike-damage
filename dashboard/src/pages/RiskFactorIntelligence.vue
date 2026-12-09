@@ -24,7 +24,7 @@ const matrixRows = computed<MatrixRow[]>(() =>
     ...props.speciesRisk.slice(0, 8).map((row) => ({ ...row, group: "Species" })),
   ]
     .filter((row) => row.total_count >= 50)
-    .sort((a, b) => b.damage_rate - a.damage_rate)
+    .sort((a, b) => b.damage_rate - a.damage_rate),
 );
 
 const maxCount = computed(() => Math.max(...matrixRows.value.map((row) => row.total_count), 1));
@@ -89,11 +89,13 @@ function matrixRadius(row: MatrixRow): number {
       <div class="interpretation-stack">
         <span>
           <b>Severity read</b>
-          Large wildlife is treated as a severity driver because its reported damage rate is far above the dataset baseline.
+          Large wildlife is treated as a severity driver because its reported damage rate is far above the dataset
+          baseline.
         </span>
         <span>
           <b>Frequency read</b>
-          High-volume conditions are not always the highest-damage conditions, so volume and severity are shown separately.
+          High-volume conditions are not always the highest-damage conditions, so volume and severity are shown
+          separately.
         </span>
         <span>
           <b>Model read</b>
@@ -114,7 +116,10 @@ function matrixRadius(row: MatrixRow): number {
           <b>Wildlife occurrence probability or airport safety ranking</b>
         </span>
       </div>
-      <p class="fine-print">Interpretation layer for post-strike review. These are reported-incident patterns, not wildlife occurrence probabilities.</p>
+      <p class="fine-print">
+        Interpretation layer for post-strike review. These are reported-incident patterns, not wildlife occurrence
+        probabilities.
+      </p>
     </article>
     <article class="wide-panel matrix-panel">
       <div class="panel-title">
@@ -150,13 +155,7 @@ function matrixRadius(row: MatrixRow): number {
             x2="416"
             :y2="92 + index * 44"
           />
-          <text
-            class="matrix-label"
-            x="424"
-            :y="96 + index * 44"
-          >
-            {{ row.group }} / {{ row.category }}
-          </text>
+          <text class="matrix-label" x="424" :y="96 + index * 44">{{ row.group }} / {{ row.category }}</text>
         </g>
       </svg>
       <div class="matrix-summary">
@@ -166,11 +165,48 @@ function matrixRadius(row: MatrixRow): number {
         </span>
       </div>
     </article>
-    <article class="panel"><h2>Wildlife size</h2><SimpleBarChart :rows="sizeRisk.map(row => ({ label: row.category, value: row.damage_rate, count: row.total_count }))" /></article>
-    <article class="panel"><h2>Number struck</h2><SimpleBarChart :rows="numRisk.map(row => ({ label: row.category || 'Unknown', value: row.damage_rate, count: row.total_count }))" /></article>
-    <article class="panel"><h2>Altitude</h2><SimpleBarChart :rows="altitudeRisk.map(row => ({ label: row.category, value: row.damage_rate, count: row.total_count }))" /></article>
-    <article class="panel"><h2>Distance</h2><SimpleBarChart :rows="distanceRisk.map(row => ({ label: row.category, value: row.damage_rate, count: row.total_count }))" /></article>
-    <article class="wide-panel"><h2>Species by reported damage rate</h2><SimpleBarChart :rows="speciesRisk.slice(0, 10).map(row => ({ label: row.category, value: row.damage_rate, count: row.total_count }))" /></article>
-    <article class="wide-panel"><h2>Model feature importance</h2><SimpleBarChart :rows="features.slice(0, 10).map(row => ({ label: cleanFeature(row.feature), value: row.importance }))" value-label="number" /></article>
+    <article class="panel">
+      <h2>Wildlife size</h2>
+      <SimpleBarChart
+        :rows="sizeRisk.map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count }))"
+      />
+    </article>
+    <article class="panel">
+      <h2>Number struck</h2>
+      <SimpleBarChart
+        :rows="
+          numRisk.map((row) => ({ label: row.category || 'Unknown', value: row.damage_rate, count: row.total_count }))
+        "
+      />
+    </article>
+    <article class="panel">
+      <h2>Altitude</h2>
+      <SimpleBarChart
+        :rows="altitudeRisk.map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count }))"
+      />
+    </article>
+    <article class="panel">
+      <h2>Distance</h2>
+      <SimpleBarChart
+        :rows="distanceRisk.map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count }))"
+      />
+    </article>
+    <article class="wide-panel">
+      <h2>Species by reported damage rate</h2>
+      <SimpleBarChart
+        :rows="
+          speciesRisk
+            .slice(0, 10)
+            .map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count }))
+        "
+      />
+    </article>
+    <article class="wide-panel">
+      <h2>Model feature importance</h2>
+      <SimpleBarChart
+        :rows="features.slice(0, 10).map((row) => ({ label: cleanFeature(row.feature), value: row.importance }))"
+        value-label="number"
+      />
+    </article>
   </section>
 </template>

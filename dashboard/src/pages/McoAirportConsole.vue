@@ -17,12 +17,14 @@ const props = defineProps<{
 }>();
 
 const selectedId = ref(props.incidents[0]?.report_id ?? "");
-const selected = computed(() => props.incidents.find((row) => row.report_id === selectedId.value) ?? props.incidents[0]);
+const selected = computed(
+  () => props.incidents.find((row) => row.report_id === selectedId.value) ?? props.incidents[0],
+);
 // Queue order: status (damaged, possible, none), then scenario risk.
 const queueIncidents = computed(() => {
   const statusWeight = (row: IncidentRow) => (row.status === "DAMAGED" ? 3 : row.status === "POSSIBLE" ? 2 : 1);
   return [...props.incidents].sort(
-    (a, b) => statusWeight(b) - statusWeight(a) || Number(b.scenario_risk) - Number(a.scenario_risk)
+    (a, b) => statusWeight(b) - statusWeight(a) || Number(b.scenario_risk) - Number(a.scenario_risk),
   );
 });
 const peakMonths = computed(() => parseMonthList(props.summary.peak_months));
@@ -31,7 +33,7 @@ watch(
   () => props.incidents,
   (rows) => {
     if (!selectedId.value && rows[0]) selectedId.value = rows[0].report_id;
-  }
+  },
 );
 </script>
 

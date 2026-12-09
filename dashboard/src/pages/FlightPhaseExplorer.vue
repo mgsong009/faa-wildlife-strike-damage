@@ -10,14 +10,24 @@ const phaseSequence = ["Take-off Run", "Climb", "Descent", "Approach", "Landing 
 const orderedPhaseProfile = computed(() =>
   phaseSequence
     .map((phase) => props.phaseRisk.find((row) => row.category === phase))
-    .filter((row): row is RiskRow => Boolean(row))
+    .filter((row): row is RiskRow => Boolean(row)),
 );
 const selectedPhase = ref(orderedPhaseProfile.value[0]?.category ?? props.phaseRisk[0]?.category ?? "");
-const selected = computed(() => props.phaseRisk.find((row) => row.category === selectedPhase.value) ?? props.phaseRisk[0]);
-const phaseBars = computed(() => props.phaseRisk.map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count })));
-const altitudeBars = computed(() => props.altitudeRisk.map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count })));
-const distanceBars = computed(() => props.distanceRisk.map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count })));
-const selectedIndex = computed(() => orderedPhaseProfile.value.findIndex((row) => row.category === selectedPhase.value) + 1);
+const selected = computed(
+  () => props.phaseRisk.find((row) => row.category === selectedPhase.value) ?? props.phaseRisk[0],
+);
+const phaseBars = computed(() =>
+  props.phaseRisk.map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count })),
+);
+const altitudeBars = computed(() =>
+  props.altitudeRisk.map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count })),
+);
+const distanceBars = computed(() =>
+  props.distanceRisk.map((row) => ({ label: row.category, value: row.damage_rate, count: row.total_count })),
+);
+const selectedIndex = computed(
+  () => orderedPhaseProfile.value.findIndex((row) => row.category === selectedPhase.value) + 1,
+);
 const selectedTrendText = computed(() => {
   const lift = selected.value?.risk_lift ?? 0;
   if (lift >= 1.4) return "Above baseline review attention";
@@ -29,10 +39,22 @@ const selectedTrendText = computed(() => {
 <template>
   <section class="phase-page">
     <article class="panel phase-map">
-      <div class="panel-title"><div><p class="eyebrow">Historical phase profile</p><h2>Damage rate across flight phase</h2></div><span class="mode-chip">not live tracking</span></div>
+      <div class="panel-title">
+        <div>
+          <p class="eyebrow">Historical phase profile</p>
+          <h2>Damage rate across flight phase</h2>
+        </div>
+        <span class="mode-chip">not live tracking</span>
+      </div>
       <FlightPhaseProfile :rows="orderedPhaseProfile" :selected="selectedPhase" />
       <div class="phase-buttons">
-        <button v-for="row in orderedPhaseProfile" :key="row.category" type="button" :class="{ active: selectedPhase === row.category }" @click="selectedPhase = row.category">
+        <button
+          v-for="row in orderedPhaseProfile"
+          :key="row.category"
+          type="button"
+          :class="{ active: selectedPhase === row.category }"
+          @click="selectedPhase = row.category"
+        >
           {{ row.category }}
         </button>
       </div>
@@ -60,7 +82,10 @@ const selectedTrendText = computed(() => {
       </div>
       <div class="phase-status" :style="{ borderColor: riskColor(selected?.damage_rate ?? 0) }">
         <b>{{ selectedTrendText }}</b>
-        <p>Historical reported incidents only. Use this view to explain where damage rates differ across the flight profile.</p>
+        <p>
+          Historical reported incidents only. Use this view to explain where damage rates differ across the flight
+          profile.
+        </p>
       </div>
       <div class="phase-context">
         <span>
@@ -77,8 +102,17 @@ const selectedTrendText = computed(() => {
         </span>
       </div>
     </aside>
-    <article class="panel"><h2>Phase ranking</h2><SimpleBarChart :rows="phaseBars" /></article>
-    <article class="panel"><h2>Altitude groups</h2><SimpleBarChart :rows="altitudeBars" /></article>
-    <article class="panel"><h2>Airport distance</h2><SimpleBarChart :rows="distanceBars" /></article>
+    <article class="panel">
+      <h2>Phase ranking</h2>
+      <SimpleBarChart :rows="phaseBars" />
+    </article>
+    <article class="panel">
+      <h2>Altitude groups</h2>
+      <SimpleBarChart :rows="altitudeBars" />
+    </article>
+    <article class="panel">
+      <h2>Airport distance</h2>
+      <SimpleBarChart :rows="distanceBars" />
+    </article>
   </section>
 </template>
