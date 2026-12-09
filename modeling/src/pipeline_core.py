@@ -1,58 +1,49 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable
+from pathlib import Path
+from typing import Any, Iterable
 
 import numpy as np
 import pandas as pd
+import yaml
 from sklearn.metrics import f1_score, fbeta_score, precision_score, recall_score
 from sklearn.model_selection import train_test_split
 
-TARGET = "Damage_Binary"
+CONFIG_PATH = Path(__file__).resolve().parents[1] / "00_config" / "config.yaml"
 
-# 문서에서 확정한 Main Model 입력 변수입니다.
+
+def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
+    """파이프라인 설정 파일(config.yaml)을 읽어 dict로 반환합니다."""
+
+    with open(path, encoding="utf-8") as file:
+        return yaml.safe_load(file)
+
+
+CONFIG = load_config()
+
+TARGET: str = CONFIG["project"]["target"]
+RANDOM_STATE: int = CONFIG["project"]["random_state"]
+
+# Main Model 입력 변수입니다.
 # 손상 여부를 직접 알려주는 사후 결과 변수는 넣지 않고,
 # 사고 발생 시점/충돌 상황에서 확인 가능한 변수만 사용합니다.
-MAIN_FEATURES = [
-    "INCIDENT_MONTH",
-    "TIME_OF_DAY",
-    "PHASE_OF_FLIGHT",
-    "ALTITUDE_GROUP",
-    "DISTANCE_GROUP",
-    "SPECIES",
-    "SIZE_CLEAN",
-    "NUM_STRUCK",
-    "AC_CLASS",
-    "AC_MASS",
-    "TYPE_ENG",
-    "NUM_ENGS",
-    "FAAREGION",
-    "STATE",
-    "SKY_CLEAN",
-]
+MAIN_FEATURES: list[str] = list(CONFIG["features"]["main"])
 
 # 모델 입력에 들어가면 정답을 미리 알려줄 수 있는 컬럼입니다.
 # 특히 DAMAGE_LEVEL은 Damage_Binary의 원본이므로 반드시 제외해야 합니다.
-LEAKAGE_EXACT = {
-    "DAMAGE_LEVEL",
-    "INDICATED_DAMAGE",
-    "COST_REPAIRS",
-    "COST_OTHER",
-    "AOS",
-    "EFFECT",
-    "INDEX_NR",
-    "index",
-    "REG",
-    "FLT",
-    "REMARKS",
-    "COMMENTS",
-    "REMAINS_COLLECTED",
-    "REMAINS_SENT",
-}
+LEAKAGE_EXACT: set[str] = set(CONFIG["features"]["exclude_exact"])
 
 # DAM_*, STR_*, ING_* 계열은 충돌 이후 기록된 손상/부위/흡입 정보입니다.
 # 항공안전 위험 스크리닝 모델에서는 데이터 누수로 보아 입력에서 제외합니다.
-LEAKAGE_PREFIXES = ("DAM_", "STR_", "ING_")
+LEAKAGE_PREFIXES: tuple[str, ...] = tuple(CONFIG["features"]["exclude_prefix"])
+
+TEST_SIZE: float = CONFIG["split"]["test_size"]
+VALIDATION_SIZE: float = CONFIG["split"]["validation_size"]
+
+MISSING_LABEL: str = CONFIG["preprocessing"]["categorical_missing"]
+RARE_LABEL: str = CONFIG["preprocessing"]["rare_category_label"]
+RARE_MIN_COUNT: int = CONFIG["preprocessing"]["rare_category_min_count"]
 
 
 @dataclass
@@ -91,9 +82,9 @@ def make_modeling_frame(df: pd.DataFrame) -> pd.DataFrame:
 def rare_category_maps(
     train: pd.DataFrame,
     categorical_columns: list[str],
-    min_count: int = 50,
-    rare_label: str = "Other",
-    missing_label: str = "Unknown",
+    min_count: int = RARE_MIN_COUNT,
+    rare_label: str = RARE_LABEL,
+    missing_label: str = MISSING_LABEL,
 ) -> dict[str, dict[str, str]]:
     """train 데이터 기준으로 희소 범주를 Other로 묶는 매핑을 만듭니다.
 
@@ -116,8 +107,8 @@ def rare_category_maps(
 def apply_category_maps(
     frame: pd.DataFrame,
     maps: dict[str, dict[str, str]],
-    rare_label: str = "Other",
-    missing_label: str = "Unknown",
+    rare_label: str = RARE_LABEL,
+    missing_label: str = MISSING_LABEL,
 ) -> pd.DataFrame:
     """train에서 만든 희소 범주 매핑을 train/valid/test에 동일하게 적용합니다.
 
@@ -134,9 +125,9 @@ def apply_category_maps(
 
 def stratified_splits(
     modeling: pd.DataFrame,
-    random_state: int = 42,
-    test_size: float = 0.2,
-    validation_size: float = 0.2,
+    random_state: int = RANDOM_STATE,
+    test_size: float = TEST_SIZE,
+    validation_size: float = VALIDATION_SIZE,
 ) -> SplitData:
     """손상 클래스 비율을 유지하면서 공식 train/test와 내부 validation을 만듭니다.
 

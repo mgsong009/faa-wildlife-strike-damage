@@ -1,25 +1,22 @@
+# run_main_pipeline.py와 src/pipeline_core.py가 읽는 설정입니다.
+# name / analysis_period / unit은 설명용이며 코드에서 사용하지 않습니다.
+
 project:
   name: FAA_Wildlife_Damage_Prediction
-  problem_type: binary_classification
   target: Damage_Binary
-  positive_class: 1
-  negative_class: 0
   random_state: 42
 
 data:
-  source_file: 01_data/faa_wildlife_strikes.xlsx
+  source_file: 01_data/faa_wildlife_strikes.xlsx  # modeling/ 기준 상대 경로
   sheet_name: Final_Dataset
   analysis_period: "2020-2026"
   unit: wildlife strike incident
-  expected_rows: 42920
-  expected_columns: 53
 
+# 공식 train/test 분할과, train 내부에서 다시 나누는 validation 비율입니다.
+# 두 분할 모두 target 기준 stratify를 적용합니다.
 split:
-  official_train_size: 0.80
-  official_test_size: 0.20
-  stratify: true
-  internal_validation_from_train: true
-  internal_validation_size: 0.20
+  test_size: 0.20
+  validation_size: 0.20
 
 features:
   main:
@@ -38,6 +35,7 @@ features:
     - FAAREGION
     - STATE
     - SKY_CLEAN
+  # 누수 위험 컬럼: 보고서의 누수 컬럼 목록에 사용됩니다.
   exclude_exact:
     - DAMAGE_LEVEL
     - INDICATED_DAMAGE
@@ -62,30 +60,3 @@ preprocessing:
   categorical_missing: Unknown
   rare_category_label: Other
   rare_category_min_count: 50
-  encoding: OneHotEncoding
-  encoder_fit_scope: train_only
-
-models:
-  required:
-    - Logistic Regression
-    - Decision Tree
-    - RandomForest
-
-evaluation:
-  main_metrics:
-    - Recall
-    - F1-score
-  support_metrics:
-    - Accuracy
-    - Precision
-    - ROC-AUC
-    - PR-AUC
-    - Confusion Matrix
-  threshold_selection:
-    use_validation: true
-    candidates:
-      - default_0.5
-      - max_f1
-      - max_f2
-      - precision_35_recall_max
-      - precision_40_recall_max

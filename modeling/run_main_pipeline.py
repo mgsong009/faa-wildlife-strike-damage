@@ -32,8 +32,13 @@ from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeClassifier
 
 from src.pipeline_core import (
+    CONFIG,
     MAIN_FEATURES,
+    RANDOM_STATE,
+    RARE_MIN_COUNT,
     TARGET,
+    TEST_SIZE,
+    VALIDATION_SIZE,
     apply_category_maps,
     choose_threshold,
     detect_leakage_columns,
@@ -42,10 +47,9 @@ from src.pipeline_core import (
     stratified_splits,
 )
 
-RANDOM_STATE = 42
-RARE_MIN_COUNT = 50
 PROJECT_DIR = Path(__file__).resolve().parent
-SOURCE_XLSX = PROJECT_DIR / "01_data" / "faa_wildlife_strikes.xlsx"
+SOURCE_XLSX = PROJECT_DIR / CONFIG["data"]["source_file"]
+SOURCE_SHEET = CONFIG["data"]["sheet_name"]
 
 # 문서에서 제시한 Main Pipeline 산출물 폴더 구조입니다.
 # 대시보드는 이번 1차 범위에서 제외했기 때문에 08_dashboard는 만들지 않습니다.
@@ -96,11 +100,11 @@ def ensure_dirs() -> None:
 
 
 def load_source() -> pd.DataFrame:
-    """최종 전처리 엑셀의 Final_Dataset 시트를 읽습니다."""
+    """config.yaml에 지정된 원본 엑셀 시트를 읽습니다."""
 
     if not SOURCE_XLSX.exists():
         raise FileNotFoundError(f"Source workbook not found: {SOURCE_XLSX}")
-    return pd.read_excel(SOURCE_XLSX, sheet_name="Final_Dataset")
+    return pd.read_excel(SOURCE_XLSX, sheet_name=SOURCE_SHEET)
 
 
 def fit_preprocessor(X_train: pd.DataFrame) -> dict[str, object]:
@@ -214,7 +218,7 @@ def plot_target_distribution(df: pd.DataFrame) -> None:
     counts = df[TARGET].value_counts().sort_index()
     plt.figure(figsize=(7, 4))
     bars = plt.bar(["No Damage (0)", "Damage (1)"], counts.values, color=["#4B5563", "#DC2626"])
-    plt.title("Target Distribution: Damage_Binary")
+    plt.title(f"Target Distribution: {TARGET}")
     plt.ylabel("Incident Count")
     for bar, count in zip(bars, counts.values):
         plt.text(bar.get_x() + bar.get_width() / 2, bar.get_height(), f"{count:,}", ha="center", va="bottom")
@@ -438,7 +442,12 @@ def main() -> None:
 
     # 공식 test는 최종 평가 전용입니다.
     # threshold 조정은 train 내부의 validation에서만 수행합니다.
-    splits = stratified_splits(modeling, random_state=RANDOM_STATE)
+    splits = stratified_splits(
+        modeling,
+        random_state=RANDOM_STATE,
+        test_size=TEST_SIZE,
+        validation_size=VALIDATION_SIZE,
+    )
     write_data_outputs(modeling, splits)
     plot_target_distribution(raw_no_duplicates)
 
