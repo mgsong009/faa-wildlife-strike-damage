@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -98,8 +99,7 @@ def rare_category_maps(
     for column in categorical_columns:
         counts = prepared[column].value_counts(dropna=False)
         maps[column] = {
-            value: value if count >= min_count else rare_label
-            for value, count in counts.items()
+            value: value if count >= min_count else rare_label for value, count in counts.items()
         }
     return maps
 
@@ -154,7 +154,9 @@ def stratified_splits(
     return SplitData(X_train, X_test, y_train, y_test, X_fit, X_valid, y_fit, y_valid)
 
 
-def metrics_at_threshold(y_true: pd.Series, y_proba: pd.Series, threshold: float) -> dict[str, float]:
+def metrics_at_threshold(
+    y_true: pd.Series, y_proba: pd.Series, threshold: float
+) -> dict[str, float]:
     """하나의 threshold에서 불균형 분류 핵심 지표를 계산합니다."""
 
     y_pred = (np.asarray(y_proba) >= threshold).astype(int)
@@ -167,7 +169,9 @@ def metrics_at_threshold(y_true: pd.Series, y_proba: pd.Series, threshold: float
     }
 
 
-def choose_threshold(y_true: pd.Series, y_proba: pd.Series) -> tuple[pd.DataFrame, dict[str, float | str]]:
+def choose_threshold(
+    y_true: pd.Series, y_proba: pd.Series
+) -> tuple[pd.DataFrame, dict[str, float | str]]:
     """validation 예측확률로 최종 threshold 후보를 비교하고 선택합니다.
 
     후보 기준을 아래 우선순위로 계산하고, 조건을 만족하는 첫 번째 기준을 선택합니다:
@@ -188,7 +192,11 @@ def choose_threshold(y_true: pd.Series, y_proba: pd.Series) -> tuple[pd.DataFram
     for floor, name in [(0.40, "precision_40_recall_max"), (0.35, "precision_35_recall_max")]:
         eligible = table[table["precision"] >= floor]
         if not eligible.empty:
-            best = eligible.sort_values(["recall", "f1", "precision"], ascending=False).iloc[0].to_dict()
+            best = (
+                eligible.sort_values(["recall", "f1", "precision"], ascending=False)
+                .iloc[0]
+                .to_dict()
+            )
             best["criterion"] = name
             selections.append(best)
 

@@ -11,6 +11,7 @@ import joblib
 # matplotlib 캐시는 프로젝트 폴더 안(.matplotlib-cache)에 둡니다.
 os.environ.setdefault("MPLCONFIGDIR", str(Path(__file__).resolve().parent / ".matplotlib-cache"))
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -30,7 +31,6 @@ from sklearn.metrics import (
 )
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeClassifier
-
 from src.pipeline_core import (
     CONFIG,
     MAIN_FEATURES,
@@ -68,7 +68,9 @@ DIRS = {
 # 필수 모델 3종입니다.
 # class_weight="balanced"는 손상 클래스가 약 7%인 불균형 데이터를 보정하기 위한 설정입니다.
 MODEL_SPECS = {
-    "logistic": LogisticRegression(max_iter=1000, class_weight="balanced", random_state=RANDOM_STATE),
+    "logistic": LogisticRegression(
+        max_iter=1000, class_weight="balanced", random_state=RANDOM_STATE
+    ),
     "tree": DecisionTreeClassifier(
         max_depth=8,
         min_samples_leaf=20,
@@ -131,7 +133,9 @@ def transform(preprocessor: dict[str, object], X: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(matrix, columns=columns, index=X.index)
 
 
-def score_rows(model_name: str, split: str, y_true: pd.Series, y_proba: np.ndarray, threshold: float) -> dict[str, float | str]:
+def score_rows(
+    model_name: str, split: str, y_true: pd.Series, y_proba: np.ndarray, threshold: float
+) -> dict[str, float | str]:
     """모델 하나와 split 하나에 대한 성능 지표 한 줄을 만듭니다."""
 
     y_pred = (y_proba >= threshold).astype(int)
@@ -148,7 +152,9 @@ def score_rows(model_name: str, split: str, y_true: pd.Series, y_proba: np.ndarr
     }
 
 
-def prediction_frame(model_name: str, split: str, y_true: pd.Series, y_proba: np.ndarray, threshold: float) -> pd.DataFrame:
+def prediction_frame(
+    model_name: str, split: str, y_true: pd.Series, y_proba: np.ndarray, threshold: float
+) -> pd.DataFrame:
     """발표/검토용으로 실제값, 예측값, 손상 확률을 저장하는 표를 만듭니다."""
 
     return pd.DataFrame(
@@ -179,7 +185,9 @@ def risk_table(df: pd.DataFrame, column: str, min_count: int = 50) -> pd.DataFra
     table["overall_damage_rate"] = overall
     table["risk_lift"] = table["damage_rate"] / overall
     table["min_count_pass"] = table["total_count"] >= min_count
-    return table.sort_values(["min_count_pass", "damage_rate", "total_count"], ascending=[False, False, False])
+    return table.sort_values(
+        ["min_count_pass", "damage_rate", "total_count"], ascending=[False, False, False]
+    )
 
 
 def aggregate_feature_importance(
@@ -193,12 +201,15 @@ def aggregate_feature_importance(
     """
 
     rows = []
-    for encoded, importance in zip(feature_names, importances):
-        base = next((feature for feature in MAIN_FEATURES if encoded.startswith(f"{feature}_")), encoded)
+    for encoded, importance in zip(feature_names, importances, strict=True):
+        base = next(
+            (feature for feature in MAIN_FEATURES if encoded.startswith(f"{feature}_")), encoded
+        )
         rows.append({"encoded_feature": encoded, "feature": base, "importance": float(importance)})
     detail = pd.DataFrame(rows)
     grouped = detail.groupby("feature", as_index=False)["importance"].sum()
-    return grouped.sort_values("importance", ascending=False), detail.sort_values("importance", ascending=False)
+    grouped = grouped.sort_values("importance", ascending=False)
+    return grouped, detail.sort_values("importance", ascending=False)
 
 
 def write_data_outputs(modeling: pd.DataFrame, splits: SplitData) -> None:
@@ -207,12 +218,24 @@ def write_data_outputs(modeling: pd.DataFrame, splits: SplitData) -> None:
     modeling.to_csv(DIRS["data"] / "processed_modeling_data.csv", index=False, encoding="utf-8-sig")
     splits.X_train.to_csv(DIRS["data"] / "X_train.csv", index=False, encoding="utf-8-sig")
     splits.X_test.to_csv(DIRS["data"] / "X_test.csv", index=False, encoding="utf-8-sig")
-    splits.y_train.to_frame(TARGET).to_csv(DIRS["data"] / "y_train.csv", index=False, encoding="utf-8-sig")
-    splits.y_test.to_frame(TARGET).to_csv(DIRS["data"] / "y_test.csv", index=False, encoding="utf-8-sig")
-    splits.X_fit.to_csv(DIRS["internal_validation"] / "X_fit.csv", index=False, encoding="utf-8-sig")
-    splits.X_valid.to_csv(DIRS["internal_validation"] / "X_valid.csv", index=False, encoding="utf-8-sig")
-    splits.y_fit.to_frame(TARGET).to_csv(DIRS["internal_validation"] / "y_fit.csv", index=False, encoding="utf-8-sig")
-    splits.y_valid.to_frame(TARGET).to_csv(DIRS["internal_validation"] / "y_valid.csv", index=False, encoding="utf-8-sig")
+    splits.y_train.to_frame(TARGET).to_csv(
+        DIRS["data"] / "y_train.csv", index=False, encoding="utf-8-sig"
+    )
+    splits.y_test.to_frame(TARGET).to_csv(
+        DIRS["data"] / "y_test.csv", index=False, encoding="utf-8-sig"
+    )
+    splits.X_fit.to_csv(
+        DIRS["internal_validation"] / "X_fit.csv", index=False, encoding="utf-8-sig"
+    )
+    splits.X_valid.to_csv(
+        DIRS["internal_validation"] / "X_valid.csv", index=False, encoding="utf-8-sig"
+    )
+    splits.y_fit.to_frame(TARGET).to_csv(
+        DIRS["internal_validation"] / "y_fit.csv", index=False, encoding="utf-8-sig"
+    )
+    splits.y_valid.to_frame(TARGET).to_csv(
+        DIRS["internal_validation"] / "y_valid.csv", index=False, encoding="utf-8-sig"
+    )
 
 
 def plot_target_distribution(df: pd.DataFrame) -> None:
@@ -223,8 +246,14 @@ def plot_target_distribution(df: pd.DataFrame) -> None:
     bars = plt.bar(["No Damage (0)", "Damage (1)"], counts.values, color=["#4B5563", "#DC2626"])
     plt.title(f"Target Distribution: {TARGET}")
     plt.ylabel("Incident Count")
-    for bar, count in zip(bars, counts.values):
-        plt.text(bar.get_x() + bar.get_width() / 2, bar.get_height(), f"{count:,}", ha="center", va="bottom")
+    for bar, count in zip(bars, counts.values, strict=True):
+        plt.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height(),
+            f"{count:,}",
+            ha="center",
+            va="bottom",
+        )
     plt.tight_layout()
     plt.savefig(DIRS["figures"] / "01_target_distribution.png", dpi=160)
     plt.close()
@@ -328,7 +357,9 @@ def plot_condition_damage_rate(tables: dict[str, pd.DataFrame]) -> None:
         candidates = table[table["min_count_pass"]].head(5).copy()
         candidates["source"] = name
         selected.append(candidates)
-    plot_df = pd.concat(selected, ignore_index=True).sort_values("damage_rate", ascending=False).head(15)
+    plot_df = (
+        pd.concat(selected, ignore_index=True).sort_values("damage_rate", ascending=False).head(15)
+    )
     labels = (plot_df["source"].astype(str) + ": " + plot_df["category"].astype(str)).tolist()
     values = plot_df["damage_rate"].astype(float).to_numpy()
     y_pos = np.arange(len(labels))
@@ -366,7 +397,8 @@ def write_reports(
                 f"- Source columns: {raw.shape[1]:,}",
                 f"- Duplicate full rows: {duplicate_count:,}",
                 f"- Modeling rows after duplicate removal: {len(modeling):,}",
-                f"- Target counts: 0={int(target_counts.get(0, 0)):,}, 1={int(target_counts.get(1, 0)):,}",
+                f"- Target counts: 0={int(target_counts.get(0, 0)):,}, "
+                f"1={int(target_counts.get(1, 0)):,}",
                 f"- Damage rate: {modeling[TARGET].mean():.4%}",
                 f"- Leakage columns detected and excluded: {', '.join(leakage_columns)}",
                 "",
@@ -377,7 +409,9 @@ def write_reports(
         encoding="utf-8",
     )
 
-    best = metrics[(metrics["split"] == "valid") & (metrics["model_name"] == MODEL_LABELS[selected_key])].iloc[0]
+    best = metrics[
+        (metrics["split"] == "valid") & (metrics["model_name"] == MODEL_LABELS[selected_key])
+    ].iloc[0]
     final_row = final_metrics.iloc[0]
     (DIRS["reports"] / "final_model_selection.md").write_text(
         "\n".join(
@@ -403,10 +437,22 @@ def write_reports(
             [
                 "# Insight Summary",
                 "",
-                "- The model is a post-strike aircraft damage screening model, not a wildlife strike occurrence model.",
-                "- Recall and F1 are emphasized because missed damage cases are more important than raw accuracy.",
-                "- Risk tables should be interpreted as conditional damage rates within reported strike incidents.",
-                "- Airport or operator risk should not be overclaimed because flight exposure denominators are not included.",
+                (
+                    "- The model is a post-strike aircraft damage screening model, not a wildlife "
+                    "strike occurrence model."
+                ),
+                (
+                    "- Recall and F1 are emphasized because missed damage cases are more important "
+                    "than raw accuracy."
+                ),
+                (
+                    "- Risk tables should be interpreted as conditional damage rates within "
+                    "reported strike incidents."
+                ),
+                (
+                    "- Airport or operator risk should not be overclaimed because flight exposure "
+                    "denominators are not included."
+                ),
             ]
         ),
         encoding="utf-8",
@@ -417,10 +463,22 @@ def write_reports(
             [
                 "# Limitations",
                 "",
-                "- The dataset contains reported strike incidents only; it does not include all flights or non-reported events.",
-                "- The model predicts damage after a strike has occurred and should not be described as strike occurrence prediction.",
-                "- High-cardinality categories are grouped into Other to reduce overfitting and improve presentation stability.",
-                "- Threshold tuning used validation data; the test set was reserved for final evaluation.",
+                (
+                    "- The dataset contains reported strike incidents only; it does not include "
+                    "all flights or non-reported events."
+                ),
+                (
+                    "- The model predicts damage after a strike has occurred and should not be "
+                    "described as strike occurrence prediction."
+                ),
+                (
+                    "- High-cardinality categories are grouped into Other to reduce overfitting "
+                    "and improve presentation stability."
+                ),
+                (
+                    "- Threshold tuning used validation data; the test set was reserved for final "
+                    "evaluation."
+                ),
             ]
         ),
         encoding="utf-8",
@@ -629,11 +687,9 @@ def main() -> None:
     leakage_columns = detect_leakage_columns(raw.columns)
 
     modeling, splits, duplicate_count = prepare_splits(raw)
-    metrics_valid, selected_key, threshold_table, selected_threshold = compare_on_validation(
-        splits
-    )
-    preprocessor, feature_names, fitted_models, test_predictions, metrics = (
-        refit_and_evaluate_test(splits, metrics_valid)
+    metrics_valid, selected_key, threshold_table, selected_threshold = compare_on_validation(splits)
+    preprocessor, feature_names, fitted_models, test_predictions, metrics = refit_and_evaluate_test(
+        splits, metrics_valid
     )
     final_model = fitted_models[selected_key]
     final_metrics = evaluate_final_model(
