@@ -170,8 +170,9 @@ def metrics_at_threshold(y_true: pd.Series, y_proba: pd.Series, threshold: float
 def choose_threshold(y_true: pd.Series, y_proba: pd.Series) -> tuple[pd.DataFrame, dict[str, float | str]]:
     """validation 예측확률로 최종 threshold 후보를 비교하고 선택합니다.
 
-    우선순위는 문서 기준에 맞춰 precision 40% 이상에서 recall 최대,
-    precision 35% 이상에서 recall 최대, F2 최대, F1 최대, 기본 0.5 순서입니다.
+    후보 기준을 아래 우선순위로 계산하고, 조건을 만족하는 첫 번째 기준을 선택합니다:
+    precision 40% 이상에서 recall 최대, precision 35% 이상에서 recall 최대,
+    F2 최대, F1 최대, 기본 0.5. 반환값은 (grid + 후보 기준 표, 선택된 행)입니다.
     """
 
     candidates = sorted(set([0.5] + [round(x, 2) for x in np.arange(0.05, 0.96, 0.05)]))

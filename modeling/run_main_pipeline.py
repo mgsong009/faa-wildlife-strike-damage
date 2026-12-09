@@ -7,8 +7,8 @@ from pathlib import Path
 
 import joblib
 
-# 서버/노트북이 아닌 환경에서도 PNG를 저장할 수 있도록 GUI 없는 백엔드를 씁니다.
-# Tkinter 백엔드를 쓰면 uv Python 환경에서 init.tcl 오류가 날 수 있습니다.
+# 화면이 없는 환경에서도 PNG를 저장할 수 있도록 GUI 없는 Agg 백엔드를 쓰고,
+# matplotlib 캐시는 프로젝트 폴더 안(.matplotlib-cache)에 둡니다.
 os.environ.setdefault("MPLCONFIGDIR", str(Path(__file__).resolve().parent / ".matplotlib-cache"))
 import matplotlib
 matplotlib.use("Agg")
@@ -39,6 +39,7 @@ from src.pipeline_core import (
     TARGET,
     TEST_SIZE,
     VALIDATION_SIZE,
+    SplitData,
     apply_category_maps,
     choose_threshold,
     detect_leakage_columns,
@@ -51,8 +52,7 @@ PROJECT_DIR = Path(__file__).resolve().parent
 SOURCE_XLSX = PROJECT_DIR / CONFIG["data"]["source_file"]
 SOURCE_SHEET = CONFIG["data"]["sheet_name"]
 
-# 문서에서 제시한 Main Pipeline 산출물 폴더 구조입니다.
-# 대시보드는 이번 1차 범위에서 제외했기 때문에 08_dashboard는 만들지 않습니다.
+# Main Pipeline 산출물 폴더 구조입니다.
 DIRS = {
     "config": PROJECT_DIR / "00_config",
     "data": PROJECT_DIR / "01_data",
@@ -182,11 +182,14 @@ def risk_table(df: pd.DataFrame, column: str, min_count: int = 50) -> pd.DataFra
     return table.sort_values(["min_count_pass", "damage_rate", "total_count"], ascending=[False, False, False])
 
 
-def aggregate_feature_importance(feature_names: list[str], importances: np.ndarray) -> pd.DataFrame:
+def aggregate_feature_importance(
+    feature_names: list[str], importances: np.ndarray
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """One-Hot으로 쪼개진 중요도를 원래 변수 단위로 다시 합칩니다.
 
     예를 들어 SPECIES_Unknown bird, SPECIES_Barn swallow 같은 컬럼 중요도를
     발표에서는 SPECIES 하나의 변수 그룹으로 설명할 수 있게 만듭니다.
+    반환값은 (변수 그룹별 중요도, 인코딩 컬럼별 중요도)입니다.
     """
 
     rows = []
@@ -198,8 +201,8 @@ def aggregate_feature_importance(feature_names: list[str], importances: np.ndarr
     return grouped.sort_values("importance", ascending=False), detail.sort_values("importance", ascending=False)
 
 
-def write_data_outputs(modeling: pd.DataFrame, splits) -> None:
-    """문서에서 요구한 train/test/internal_validation CSV 파일을 저장합니다."""
+def write_data_outputs(modeling: pd.DataFrame, splits: SplitData) -> None:
+    """모델링 데이터와 train/test/internal_validation 분할 결과를 CSV로 저장합니다."""
 
     modeling.to_csv(DIRS["data"] / "processed_modeling_data.csv", index=False, encoding="utf-8-sig")
     splits.X_train.to_csv(DIRS["data"] / "X_train.csv", index=False, encoding="utf-8-sig")
@@ -343,7 +346,7 @@ def write_reports(
     raw: pd.DataFrame,
     modeling: pd.DataFrame,
     metrics: pd.DataFrame,
-    selected_model: str,
+    selected_key: str,
     selected_threshold: dict[str, float | str],
     leakage_columns: list[str],
     duplicate_count: int,
@@ -373,7 +376,7 @@ def write_reports(
         encoding="utf-8",
     )
 
-    best = metrics[(metrics["split"] == "valid") & (metrics["model_name"] == MODEL_LABELS[selected_model])].iloc[0]
+    best = metrics[(metrics["split"] == "valid") & (metrics["model_name"] == MODEL_LABELS[selected_key])].iloc[0]
     final_row = final_metrics.iloc[0]
     (DIRS["reports"] / "final_model_selection.md").write_text(
         "\n".join(
@@ -381,7 +384,7 @@ def write_reports(
                 "# Final Model Selection",
                 "",
                 "Accuracy alone was not used because the damage class is rare.",
-                f"- Selected model: {MODEL_LABELS[selected_model]}",
+                f"- Selected model: {MODEL_LABELS[selected_key]}",
                 f"- Validation F1 at default threshold: {best['f1']:.4f}",
                 f"- Validation Recall at default threshold: {best['recall']:.4f}",
                 f"- Selected threshold criterion: {selected_threshold['criterion']}",
@@ -423,25 +426,32 @@ def write_reports(
     )
 
 
-def main() -> None:
-    """Main Pipeline 전체 실행 순서입니다.
+# 조건별 손상률 표의 파일명 접미사와 대상 컬럼입니다.
+RISK_COLUMNS = {
+    "month": "INCIDENT_MONTH",
+    "time_of_day": "TIME_OF_DAY",
+    "phase": "PHASE_OF_FLIGHT",
+    "altitude_group": "ALTITUDE_GROUP",
+    "distance_group": "DISTANCE_GROUP",
+    "species": "SPECIES",
+    "size": "SIZE_CLEAN",
+    "num_struck": "NUM_STRUCK",
+    "ac_class": "AC_CLASS",
+    "ac_mass": "AC_MASS",
+}
 
-    큰 흐름은 데이터 검증 -> split -> validation 기반 모델/threshold 선택 ->
-    train 전체 재학습 -> test 최종 평가 -> 산출물 저장입니다.
+
+def prepare_splits(raw: pd.DataFrame) -> tuple[pd.DataFrame, SplitData, int]:
+    """중복 행을 제거해 모델링 프레임을 만들고, 분할 결과를 CSV로 저장합니다.
+
+    공식 test는 최종 평가 전용이며, threshold 조정은 train 내부의 validation에서만 수행합니다.
+    반환값은 (모델링 프레임, 분할 결과, 제거된 중복 행 수)입니다.
     """
 
-    ensure_dirs()
-    raw = load_source()
-
-    # 원본 데이터 품질과 누수 후보는 보고서에 남기되,
-    # 실제 모델 입력은 make_modeling_frame에서 Main 변수만 선택합니다.
-    leakage_columns = detect_leakage_columns(raw.columns)
     duplicate_count = int(raw.duplicated().sum())
-    raw_no_duplicates = raw.drop_duplicates().reset_index(drop=True)
-    modeling = make_modeling_frame(raw_no_duplicates)
-
-    # 공식 test는 최종 평가 전용입니다.
-    # threshold 조정은 train 내부의 validation에서만 수행합니다.
+    deduplicated = raw.drop_duplicates().reset_index(drop=True)
+    # 실제 모델 입력은 make_modeling_frame에서 Main 변수만 선택합니다.
+    modeling = make_modeling_frame(deduplicated)
     splits = stratified_splits(
         modeling,
         random_state=RANDOM_STATE,
@@ -449,54 +459,75 @@ def main() -> None:
         validation_size=VALIDATION_SIZE,
     )
     write_data_outputs(modeling, splits)
-    plot_target_distribution(raw_no_duplicates)
+    plot_target_distribution(modeling)
+    return modeling, splits, duplicate_count
 
-    # 1단계 학습: X_fit으로 학습하고 X_valid로 모델 비교와 threshold 선택을 합니다.
-    validation_preprocessor = fit_preprocessor(splits.X_fit)
-    X_fit_encoded = transform(validation_preprocessor, splits.X_fit)
-    X_valid_encoded = transform(validation_preprocessor, splits.X_valid)
+
+def compare_on_validation(
+    splits: SplitData,
+) -> tuple[pd.DataFrame, str, pd.DataFrame, dict[str, float | str]]:
+    """X_fit으로 학습하고 X_valid로 모델을 비교해 최종 모델과 threshold를 고릅니다.
+
+    최종 후보 모델은 validation의 F1, Recall, PR-AUC 순으로 고릅니다.
+    Accuracy는 불균형 데이터에서 과대평가될 수 있어 선택 기준으로 쓰지 않습니다.
+    threshold 역시 test가 아니라 validation 예측확률로만 선택합니다.
+    반환값은 (validation 지표표, 선택 모델 key, threshold 실험표, 선택 threshold)입니다.
+    """
+
+    preprocessor = fit_preprocessor(splits.X_fit)
+    X_fit_encoded = transform(preprocessor, splits.X_fit)
+    X_valid_encoded = transform(preprocessor, splits.X_valid)
     metrics_rows = []
     validation_probs = {}
-
-    for model_name, model in MODEL_SPECS.items():
+    for model_key, model in MODEL_SPECS.items():
         model.fit(X_fit_encoded, splits.y_fit)
         valid_proba = model.predict_proba(X_valid_encoded)[:, 1]
-        validation_probs[model_name] = valid_proba
-        metrics_rows.append(score_rows(model_name, "valid", splits.y_valid, valid_proba, 0.5))
-
+        validation_probs[model_key] = valid_proba
+        metrics_rows.append(score_rows(model_key, "valid", splits.y_valid, valid_proba, 0.5))
     metrics_valid = pd.DataFrame(metrics_rows)
 
-    # 최종 후보 모델은 validation의 F1, Recall, PR-AUC 순으로 고릅니다.
-    # Accuracy는 불균형 데이터에서 과대평가될 수 있어 선택 기준으로 쓰지 않습니다.
-    selected_model = (
-        metrics_valid.sort_values(["f1", "recall", "pr_auc"], ascending=False).iloc[0]["model_name"]
+    best_label = metrics_valid.sort_values(["f1", "recall", "pr_auc"], ascending=False).iloc[0][
+        "model_name"
+    ]
+    selected_key = {label: key for key, label in MODEL_LABELS.items()}[best_label]
+
+    threshold_table, selected_threshold = choose_threshold(
+        splits.y_valid, validation_probs[selected_key]
     )
-    selected_key = {v: k for k, v in MODEL_LABELS.items()}[selected_model]
-
-    # threshold 역시 test가 아니라 validation 예측확률로만 선택합니다.
-    threshold_table, selected_threshold = choose_threshold(splits.y_valid, validation_probs[selected_key])
     threshold_table.insert(0, "model_name", MODEL_LABELS[selected_key])
-    threshold_table.to_csv(DIRS["metrics"] / "threshold_experiment_valid.csv", index=False, encoding="utf-8-sig")
+    threshold_table.to_csv(
+        DIRS["metrics"] / "threshold_experiment_valid.csv", index=False, encoding="utf-8-sig"
+    )
+    return metrics_valid, selected_key, threshold_table, selected_threshold
 
-    # 2단계 학습: 모델과 threshold가 결정된 뒤 train 전체로 다시 학습해 test에 평가합니다.
-    full_preprocessor = fit_preprocessor(splits.X_train)
-    X_train_encoded = transform(full_preprocessor, splits.X_train)
-    X_test_encoded = transform(full_preprocessor, splits.X_test)
+
+def refit_and_evaluate_test(
+    splits: SplitData, metrics_valid: pd.DataFrame
+) -> tuple[dict[str, object], list[str], dict[str, object], dict[str, np.ndarray], pd.DataFrame]:
+    """모델과 threshold가 결정된 뒤 train 전체로 다시 학습하고 test에서 평가합니다.
+
+    전처리기, 모델, 모델별 test 예측(threshold 0.5)과 validation+test 지표표를 저장합니다.
+    반환값은 (전처리기, 인코딩된 변수명, 학습된 모델, test 예측확률, 지표표)입니다.
+    """
+
+    preprocessor = fit_preprocessor(splits.X_train)
+    X_train_encoded = transform(preprocessor, splits.X_train)
+    X_test_encoded = transform(preprocessor, splits.X_test)
     feature_names = list(X_train_encoded.columns)
-    joblib.dump(full_preprocessor, DIRS["models"] / "preprocessing_pipeline.pkl")
+    joblib.dump(preprocessor, DIRS["models"] / "preprocessing_pipeline.pkl")
 
     test_metric_rows = []
     fitted_models = {}
     test_predictions = {}
-    for model_name, model in MODEL_SPECS.items():
+    for model_key, model in MODEL_SPECS.items():
         model.fit(X_train_encoded, splits.y_train)
-        fitted_models[model_name] = model
-        joblib.dump(model, DIRS["models"] / f"{model_name if model_name != 'tree' else 'tree'}_model.pkl")
+        fitted_models[model_key] = model
+        joblib.dump(model, DIRS["models"] / f"{model_key}_model.pkl")
         test_proba = model.predict_proba(X_test_encoded)[:, 1]
-        test_predictions[model_name] = test_proba
-        test_metric_rows.append(score_rows(model_name, "test", splits.y_test, test_proba, 0.5))
-        prediction_frame(model_name, "test", splits.y_test, test_proba, 0.5).to_csv(
-            DIRS["predictions"] / f"{model_name}_predictions.csv",
+        test_predictions[model_key] = test_proba
+        test_metric_rows.append(score_rows(model_key, "test", splits.y_test, test_proba, 0.5))
+        prediction_frame(model_key, "test", splits.y_test, test_proba, 0.5).to_csv(
+            DIRS["predictions"] / f"{model_key}_predictions.csv",
             index=False,
             encoding="utf-8-sig",
         )
@@ -504,14 +535,31 @@ def main() -> None:
     metrics = pd.concat([metrics_valid, pd.DataFrame(test_metric_rows)], ignore_index=True)
     metrics.to_csv(DIRS["metrics"] / "metrics_table.csv", index=False, encoding="utf-8-sig")
     plot_model_performance(metrics)
+    return preprocessor, feature_names, fitted_models, test_predictions, metrics
 
-    # 최종 평가는 validation에서 고른 모델과 threshold를 test에 한 번만 적용합니다.
-    final_model = fitted_models[selected_key]
+
+def evaluate_final_model(
+    splits: SplitData,
+    selected_key: str,
+    selected_threshold: dict[str, float | str],
+    final_model: object,
+    final_proba: np.ndarray,
+    preprocessor: dict[str, object],
+) -> pd.DataFrame:
+    """validation에서 고른 모델과 threshold를 test에 한 번만 적용해 최종 결과를 저장합니다."""
+
     final_threshold = float(selected_threshold["threshold"])
-    final_proba = test_predictions[selected_key]
     final_pred = (final_proba >= final_threshold).astype(int)
-    final_metrics = pd.DataFrame([score_rows(selected_key, "test_final_threshold", splits.y_test, final_proba, final_threshold)])
-    final_metrics.to_csv(DIRS["metrics"] / "final_model_metrics.csv", index=False, encoding="utf-8-sig")
+    final_metrics = pd.DataFrame(
+        [
+            score_rows(
+                selected_key, "test_final_threshold", splits.y_test, final_proba, final_threshold
+            )
+        ]
+    )
+    final_metrics.to_csv(
+        DIRS["metrics"] / "final_model_metrics.csv", index=False, encoding="utf-8-sig"
+    )
     final_cm = confusion_matrix(splits.y_test, final_pred)
     pd.DataFrame(final_cm, index=["true_0", "true_1"], columns=["pred_0", "pred_1"]).to_csv(
         DIRS["metrics"] / "final_confusion_matrix.csv",
@@ -525,7 +573,7 @@ def main() -> None:
     joblib.dump(
         {
             "model_name": MODEL_LABELS[selected_key],
-            "preprocessor": full_preprocessor,
+            "preprocessor": preprocessor,
             "model": final_model,
             "threshold": final_threshold,
             "threshold_criterion": selected_threshold["criterion"],
@@ -533,41 +581,72 @@ def main() -> None:
         },
         DIRS["models"] / "final_model.pkl",
     )
-
     plot_confusion_matrix(final_cm)
     plot_curves(splits.y_test, final_proba)
-    plot_threshold(threshold_table)
+    return final_metrics
 
-    # Tree/RF는 feature_importances_, Logistic은 절댓값 계수를 중요도 대용으로 사용합니다.
-    if hasattr(final_model, "feature_importances_"):
-        grouped_importance, detail_importance = aggregate_feature_importance(feature_names, final_model.feature_importances_)
+
+def write_feature_importance(model: object, feature_names: list[str]) -> None:
+    """최종 모델의 변수 중요도를 원래 변수 단위와 인코딩 단위로 저장합니다.
+
+    Tree/RF는 feature_importances_, Logistic은 절댓값 계수를 중요도 대용으로 사용합니다.
+    """
+
+    if hasattr(model, "feature_importances_"):
+        importances = model.feature_importances_
     else:
-        grouped_importance, detail_importance = aggregate_feature_importance(feature_names, np.abs(final_model.coef_[0]))
-    grouped_importance.to_csv(DIRS["tables"] / "feature_importance.csv", index=False, encoding="utf-8-sig")
-    detail_importance.to_csv(DIRS["tables"] / "feature_importance_encoded.csv", index=False, encoding="utf-8-sig")
-    plot_feature_importance(grouped_importance)
+        importances = np.abs(model.coef_[0])
+    grouped, detail = aggregate_feature_importance(feature_names, importances)
+    grouped.to_csv(DIRS["tables"] / "feature_importance.csv", index=False, encoding="utf-8-sig")
+    detail.to_csv(
+        DIRS["tables"] / "feature_importance_encoded.csv", index=False, encoding="utf-8-sig"
+    )
+    plot_feature_importance(grouped)
 
-    risk_columns = {
-        "month": "INCIDENT_MONTH",
-        "time_of_day": "TIME_OF_DAY",
-        "phase": "PHASE_OF_FLIGHT",
-        "altitude_group": "ALTITUDE_GROUP",
-        "distance_group": "DISTANCE_GROUP",
-        "species": "SPECIES",
-        "size": "SIZE_CLEAN",
-        "num_struck": "NUM_STRUCK",
-        "ac_class": "AC_CLASS",
-        "ac_mass": "AC_MASS",
-    }
 
-    # 조건별 손상률 표는 모델 성능이 아니라 해석/발표용 EDA 산출물입니다.
+def write_risk_tables(modeling: pd.DataFrame) -> None:
+    """조건별 손상률 표를 저장합니다. 모델 성능이 아니라 해석용 EDA 산출물입니다."""
+
     risk_tables = {}
-    for file_stem, column in risk_columns.items():
+    for file_stem, column in RISK_COLUMNS.items():
         table = risk_table(modeling, column)
         risk_tables[file_stem] = table
         table.to_csv(DIRS["tables"] / f"risk_by_{file_stem}.csv", index=False, encoding="utf-8-sig")
     plot_condition_damage_rate(risk_tables)
 
+
+def main() -> None:
+    """Main Pipeline 전체 실행 순서입니다.
+
+    데이터 로드 -> 중복 제거/split -> validation 기반 모델/threshold 선택 ->
+    train 전체 재학습 -> test 최종 평가 -> 해석 산출물/보고서 저장 순서로 진행합니다.
+    """
+
+    ensure_dirs()
+    raw = load_source()
+    # 원본에 있는 누수 후보 컬럼은 보고서에 기록합니다.
+    leakage_columns = detect_leakage_columns(raw.columns)
+
+    modeling, splits, duplicate_count = prepare_splits(raw)
+    metrics_valid, selected_key, threshold_table, selected_threshold = compare_on_validation(
+        splits
+    )
+    preprocessor, feature_names, fitted_models, test_predictions, metrics = (
+        refit_and_evaluate_test(splits, metrics_valid)
+    )
+    final_model = fitted_models[selected_key]
+    final_metrics = evaluate_final_model(
+        splits,
+        selected_key,
+        selected_threshold,
+        final_model,
+        test_predictions[selected_key],
+        preprocessor,
+    )
+    plot_threshold(threshold_table)
+
+    write_feature_importance(final_model, feature_names)
+    write_risk_tables(modeling)
     write_reports(
         raw,
         modeling,
@@ -583,7 +662,7 @@ def main() -> None:
         "rows": int(len(modeling)),
         "damage_rate": float(modeling[TARGET].mean()),
         "selected_model": MODEL_LABELS[selected_key],
-        "selected_threshold": final_threshold,
+        "selected_threshold": float(selected_threshold["threshold"]),
         "selected_threshold_criterion": selected_threshold["criterion"],
         "final_metrics": final_metrics.iloc[0].to_dict(),
     }
