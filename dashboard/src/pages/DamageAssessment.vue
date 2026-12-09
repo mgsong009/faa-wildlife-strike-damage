@@ -6,7 +6,9 @@ import { fmtPct, riskColor, riskLevel } from "../utils/format";
 
 const props = defineProps<{ scenarios: AssessmentScenarioRow[] }>();
 const selectedId = ref(props.scenarios[0]?.scenario_id ?? "");
-const selected = computed(() => props.scenarios.find((row) => row.scenario_id === selectedId.value) ?? props.scenarios[0]);
+const selected = computed(
+  () => props.scenarios.find((row) => row.scenario_id === selectedId.value) ?? props.scenarios[0],
+);
 const drivers = computed(() => [
   { label: "Wildlife size", name: selected.value?.SIZE_CLEAN, value: selected.value?.size_rate ?? 0 },
   { label: "Flight phase", name: selected.value?.PHASE_OF_FLIGHT, value: selected.value?.phase_rate ?? 0 },
@@ -14,7 +16,7 @@ const drivers = computed(() => [
   { label: "Airport distance", name: selected.value?.DISTANCE_GROUP, value: selected.value?.distance_rate ?? 0 },
 ]);
 const priorityLabel = computed(() =>
-  riskLevel(selected.value?.risk_score ?? 0) === "Critical" ? "Elevate for inspection review" : "Routine review"
+  riskLevel(selected.value?.risk_score ?? 0) === "Critical" ? "Elevate for inspection review" : "Routine review",
 );
 </script>
 
@@ -77,10 +79,14 @@ const priorityLabel = computed(() =>
           <p class="eyebrow">Review recommendation</p>
           <h3>{{ priorityLabel }}</h3>
           <strong>{{ selected?.recommendation }}</strong>
-          <p>This score supports inspection priority after a reported strike. It is not a maintenance clearance decision.</p>
+          <p>
+            This score supports inspection priority after a reported strike. It is not a maintenance clearance decision.
+          </p>
           <div class="score-basis compact-strip">
             <b>Dashboard review score</b>
-            <span>Historical condition rates combined for triage support before engineering or maintenance judgment.</span>
+            <span
+              >Historical condition rates combined for triage support before engineering or maintenance judgment.</span
+            >
           </div>
         </div>
       </div>
@@ -104,10 +110,22 @@ const priorityLabel = computed(() =>
       </section>
 
       <dl class="detail-list compact-details">
-        <div><dt>Distance</dt><dd>{{ selected?.DISTANCE_GROUP }}</dd></div>
-        <div><dt>Species</dt><dd>{{ selected?.SPECIES }}</dd></div>
-        <div><dt>Aircraft mass</dt><dd>{{ selected?.AC_MASS }}</dd></div>
-        <div><dt>Sky condition</dt><dd>{{ selected?.SKY_CLEAN }}</dd></div>
+        <div>
+          <dt>Distance</dt>
+          <dd>{{ selected?.DISTANCE_GROUP }}</dd>
+        </div>
+        <div>
+          <dt>Species</dt>
+          <dd>{{ selected?.SPECIES }}</dd>
+        </div>
+        <div>
+          <dt>Aircraft mass</dt>
+          <dd>{{ selected?.AC_MASS }}</dd>
+        </div>
+        <div>
+          <dt>Sky condition</dt>
+          <dd>{{ selected?.SKY_CLEAN }}</dd>
+        </div>
       </dl>
 
       <section class="action-lane">
@@ -128,7 +146,8 @@ const priorityLabel = computed(() =>
       <p class="eyebrow">Review boundary</p>
       <h2>How to read this</h2>
       <div class="driver-note">
-        This page ranks reported strike cases for review attention. It does not replace engineering inspection, maintenance sign-off, or live causal diagnosis.
+        This page ranks reported strike cases for review attention. It does not replace engineering inspection,
+        maintenance sign-off, or live causal diagnosis.
       </div>
       <div v-for="driver in drivers" :key="driver.label" class="driver-row">
         <span>{{ driver.label }}</span>

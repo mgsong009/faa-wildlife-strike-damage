@@ -39,7 +39,9 @@ const segments = props.rows.map((row) => {
           <b>{{ row.species }}</b>
           <em>{{ fmtCount(row.count) }} ({{ fmtPct(row.share) }})</em>
         </span>
-        <strong>Total <b>{{ fmtCount(total) }}</b></strong>
+        <strong
+          >Total <b>{{ fmtCount(total) }}</b></strong
+        >
       </div>
     </div>
   </article>

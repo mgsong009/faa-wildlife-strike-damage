@@ -31,7 +31,7 @@ def test_detect_leakage_columns_finds_exact_and_prefix_matches():
 
 def test_make_modeling_frame_uses_only_main_features_and_target():
     # 원본 데이터에 누수 컬럼이 있어도 모델링 프레임에는
-    # 문서에서 확정한 Main Feature 15개와 Damage_Binary만 남아야 합니다.
+    # config.yaml의 Main Feature 15개와 Damage_Binary만 남아야 합니다.
     df = pd.DataFrame(
         {
             "Damage_Binary": [0, 1],
@@ -88,7 +88,7 @@ def test_stratified_splits_preserve_test_and_validation_sizes():
 
 def test_choose_threshold_prefers_precision_floor_then_recall():
     # 최종 threshold는 test가 아니라 validation 결과에서 골라야 합니다.
-    # 이 테스트는 threshold 비교표가 생성되고, 문서의 선택 기준 중 하나가 반환되는지 확인합니다.
+    # 이 테스트는 threshold 비교표가 생성되고, 정의된 선택 기준 중 하나가 반환되는지 확인합니다.
     y_true = pd.Series([0, 0, 0, 1, 1, 1])
     y_proba = pd.Series([0.1, 0.2, 0.8, 0.3, 0.7, 0.9])
 

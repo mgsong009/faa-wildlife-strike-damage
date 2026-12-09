@@ -12,7 +12,10 @@ const level = computed(() => riskLevel(props.value));
 
 <template>
   <div class="risk-gauge">
-    <div class="gauge-arc" :style="{ '--gauge': `${Math.min(value, 0.45) / 0.45 * 180}deg`, '--gauge-color': riskColor(value) }">
+    <div
+      class="gauge-arc"
+      :style="{ '--gauge': `${(Math.min(value, 0.45) / 0.45) * 180}deg`, '--gauge-color': riskColor(value) }"
+    >
       <strong>{{ fmtPct(value, 1) }}</strong>
       <span>{{ level }}</span>
     </div>

@@ -13,7 +13,6 @@ import type {
   MetricRow,
   McoMonthlyStatusRow,
   McoSpeciesRow,
-  MonthlyTrendRow,
   RiskRow,
   StrikeRecord,
   SummaryRow,
@@ -35,7 +34,6 @@ const loading = ref(true);
 const error = ref("");
 
 const summary = ref<SummaryRow[]>([]);
-const monthly = ref<MonthlyTrendRow[]>([]);
 const scenarios = ref<AssessmentScenarioRow[]>([]);
 const phaseRisk = ref<RiskRow[]>([]);
 const sizeRisk = ref<RiskRow[]>([]);
@@ -48,7 +46,6 @@ const finalMetrics = ref<MetricRow[]>([]);
 const features = ref<FeatureRow[]>([]);
 const mcoSummary = ref<AirportConsoleSummaryRow[]>([]);
 const mcoIncidents = ref<IncidentRow[]>([]);
-const mcoMonthly = ref<MonthlyTrendRow[]>([]);
 const mcoMonthlyStatus = ref<McoMonthlyStatusRow[]>([]);
 const mcoSpecies = ref<McoSpeciesRow[]>([]);
 const records = ref<StrikeRecord[]>([]);
@@ -57,7 +54,6 @@ onMounted(async () => {
   try {
     const [
       summaryRows,
-      monthlyRows,
       scenarioRows,
       phaseRows,
       sizeRows,
@@ -70,13 +66,11 @@ onMounted(async () => {
       featureRows,
       mcoSummaryRows,
       mcoIncidentRows,
-      mcoMonthlyRows,
       mcoMonthlyStatusRows,
       mcoSpeciesRows,
       recordRows,
     ] = await Promise.all([
       loadCsv<SummaryRow>("/data/dashboard_summary.csv"),
-      loadCsv<MonthlyTrendRow>("/data/monthly_damage_trend.csv"),
       loadCsv<AssessmentScenarioRow>("/data/assessment_scenarios.csv"),
       loadCsv<RiskRow>("/data/risk_by_phase.csv"),
       loadCsv<RiskRow>("/data/risk_by_size.csv"),
@@ -89,14 +83,12 @@ onMounted(async () => {
       loadCsv<FeatureRow>("/data/feature_importance.csv"),
       loadCsv<AirportConsoleSummaryRow>("/data/mco_airport_summary.csv"),
       loadCsv<IncidentRow>("/data/mco_incident_queue.csv"),
-      loadCsv<MonthlyTrendRow>("/data/mco_monthly_trend.csv"),
       loadCsv<McoMonthlyStatusRow>("/data/mco_monthly_status_trend.csv"),
       loadCsv<McoSpeciesRow>("/data/mco_species_summary.csv"),
       loadCsv<StrikeRecord>("/data/processed_modeling_data.csv"),
     ]);
 
     summary.value = summaryRows;
-    monthly.value = monthlyRows;
     scenarios.value = scenarioRows;
     phaseRisk.value = phaseRows.filter((row) => row.min_count_pass === "True");
     sizeRisk.value = sizeRows.filter((row) => row.min_count_pass === "True");
@@ -109,7 +101,6 @@ onMounted(async () => {
     features.value = featureRows;
     mcoSummary.value = mcoSummaryRows;
     mcoIncidents.value = mcoIncidentRows;
-    mcoMonthly.value = mcoMonthlyRows;
     mcoMonthlyStatus.value = mcoMonthlyStatusRows;
     mcoSpecies.value = mcoSpeciesRows;
     records.value = recordRows;
@@ -120,22 +111,18 @@ onMounted(async () => {
   }
 });
 
-const appReady = computed(() =>
-  !loading.value && !error.value && summary.value[0] && finalMetrics.value[0] && mcoSummary.value[0]
+const appReady = computed(
+  () => !loading.value && !error.value && summary.value[0] && finalMetrics.value[0] && mcoSummary.value[0],
 );
 const pageTitle = computed(() =>
   activeTab.value === "analytics"
     ? "FAA Wildlife Strike Damage Analytics Overview"
-    : activeTab.value === "mco"
-      ? "MCO Wildlife Strike Airport Console"
-      : "Wildlife Strike Damage Support System"
+    : "Wildlife Strike Damage Support System",
 );
 const pageSubtitle = computed(() =>
   activeTab.value === "analytics"
     ? "Damage-risk analysis summary from reported wildlife strike incidents"
-    : activeTab.value === "mco"
-      ? "Cropped terminal-cluster scenario view using Orlando International Airport results"
-      : "Post-strike damage review workflow from reported incident data"
+    : "Post-strike damage review workflow from reported incident data",
 );
 </script>
 
@@ -177,11 +164,7 @@ const pageSubtitle = computed(() =>
         <AnalyticsOverview
           v-if="activeTab === 'analytics'"
           :summary="summary[0]"
-          :monthly="monthly"
           :final-metric="finalMetrics[0]"
-          :phase-risk="phaseRisk"
-          :size-risk="sizeRisk"
-          :altitude-risk="altitudeRisk"
           :species-risk="speciesRisk"
           :features="features"
           :metrics="metrics"
