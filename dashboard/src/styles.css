@@ -1424,6 +1424,52 @@ svg text.matrix-label {
   object-position: center;
 }
 
+.mco-reference-legend {
+  position: absolute;
+  top: 3.3%;
+  left: 30.5%;
+  display: flex;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: translateY(-50%);
+  color: #c9d6e2;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mco-reference-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mco-reference-legend li::before {
+  width: 10px;
+  height: 10px;
+  content: "";
+  border-radius: 999px;
+}
+
+.mco-reference-legend .status-damaged::before {
+  background: var(--mco-red);
+}
+
+.mco-reference-legend .status-possible::before {
+  background: var(--mco-amber);
+}
+
+.mco-reference-legend .status-none::before {
+  background: var(--mco-green);
+}
+
+.mco-reference-legend .status-selected::before {
+  box-sizing: border-box;
+  border: 2px solid var(--mco-blue);
+}
+
 .mco-reference-hotspot {
   position: absolute;
   width: 24px;

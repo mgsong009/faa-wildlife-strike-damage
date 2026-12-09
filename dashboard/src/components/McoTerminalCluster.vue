@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import referencePanelUrl from "../assets/mco-terminal-reference-panel.png";
-import type { IncidentRow } from "../types";
+import type { IncidentRow, McoMonthlyStatusRow } from "../types";
 
 const props = defineProps<{
   incidents: IncidentRow[];
   selectedId: string;
+  monthlyStatus: McoMonthlyStatusRow[];
 }>();
 
 defineEmits<{ select: [id: string] }>();
@@ -25,6 +26,17 @@ const overlayMarkers = [
   { x: 37.0, y: 18.0 },
 ];
 
+// The legend sits on top of the reference image so its counts come from the data, not the picture.
+const legend = computed(() => {
+  const sum = (key: "damaged_count" | "possible_count" | "none_count") =>
+    props.monthlyStatus.reduce((total, row) => total + Number(row[key] || 0), 0);
+  return [
+    { label: "Damaged", count: sum("damaged_count"), tone: "status-damaged" },
+    { label: "Possible", count: sum("possible_count"), tone: "status-possible" },
+    { label: "None", count: sum("none_count"), tone: "status-none" },
+  ];
+});
+
 const visibleIncidents = computed(() => props.incidents.slice(0, overlayMarkers.length));
 
 function markerFor(index: number) {
@@ -39,6 +51,10 @@ function statusClass(item: IncidentRow): string {
 <template>
   <div class="mco-cluster-map reference-panel">
     <img :src="referencePanelUrl" alt="MCO terminal cluster overview reference diagram" />
+    <ul class="mco-reference-legend">
+      <li v-for="item in legend" :key="item.label" :class="item.tone">{{ item.label }} ({{ item.count }})</li>
+      <li class="status-selected">Selected</li>
+    </ul>
     <button
       v-for="(item, index) in visibleIncidents"
       :key="item.report_id"

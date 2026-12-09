@@ -45,7 +45,12 @@ watch(
       <McoIncidentQueue :incidents="queueIncidents" :selected-id="selectedId" @select="selectedId = $event" />
 
       <article class="mco-console-card mco-map-shell">
-        <McoTerminalCluster :incidents="queueIncidents" :selected-id="selectedId" @select="selectedId = $event" />
+        <McoTerminalCluster
+          :incidents="queueIncidents"
+          :selected-id="selectedId"
+          :monthly-status="monthlyStatus"
+          @select="selectedId = $event"
+        />
       </article>
 
       <McoIncidentDetail :incident="selected" />
