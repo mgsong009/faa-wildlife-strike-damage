@@ -33,14 +33,14 @@ const skyOptions = computed(() => ["All", ...uniqueValues("SKY_CLEAN")]);
 
 const filteredRecords = computed(() =>
   props.records.filter(
-      (row) =>
-      (selectedPhase.value === "All" || row.PHASE_OF_FLIGHT === selectedPhase.value) &&
-      (selectedAltitude.value === "All" || row.ALTITUDE_GROUP === selectedAltitude.value) &&
-      (selectedSize.value === "All" || row.SIZE_CLEAN === selectedSize.value) &&
-      (selectedDistance.value === "All" || row.DISTANCE_GROUP === selectedDistance.value) &&
-      (selectedNumberStruck.value === "All" || row.NUM_STRUCK === selectedNumberStruck.value) &&
-      (selectedAircraftMass.value === "All" || row.AC_MASS === selectedAircraftMass.value) &&
-      (selectedSky.value === "All" || row.SKY_CLEAN === selectedSky.value)
+    (row) =>
+      (selectedPhase.value === "All" || categoryValue(row, "PHASE_OF_FLIGHT") === selectedPhase.value) &&
+      (selectedAltitude.value === "All" || categoryValue(row, "ALTITUDE_GROUP") === selectedAltitude.value) &&
+      (selectedSize.value === "All" || categoryValue(row, "SIZE_CLEAN") === selectedSize.value) &&
+      (selectedDistance.value === "All" || categoryValue(row, "DISTANCE_GROUP") === selectedDistance.value) &&
+      (selectedNumberStruck.value === "All" || categoryValue(row, "NUM_STRUCK") === selectedNumberStruck.value) &&
+      (selectedAircraftMass.value === "All" || categoryValue(row, "AC_MASS") === selectedAircraftMass.value) &&
+      (selectedSky.value === "All" || categoryValue(row, "SKY_CLEAN") === selectedSky.value)
   )
 );
 
@@ -76,8 +76,14 @@ const selectedFilters = computed(() =>
   ].filter(([, value]) => value !== "All")
 );
 
+// The CSV parser turns numeric-looking cells into numbers, so options and filters share one string form.
+function categoryValue(row: StrikeRecord, key: keyof StrikeRecord): string {
+  const value = row[key];
+  return value === "" || value === null || value === undefined ? "Unknown" : String(value);
+}
+
 function uniqueValues(key: keyof StrikeRecord): string[] {
-  return Array.from(new Set(props.records.map((row) => String(row[key] || "Unknown")))).sort();
+  return Array.from(new Set(props.records.map((row) => categoryValue(row, key)))).sort();
 }
 
 function groupByMonth(rows: StrikeRecord[]): MonthlyTrendRow[] {
@@ -103,7 +109,7 @@ function groupByMonth(rows: StrikeRecord[]): MonthlyTrendRow[] {
 function groupRate(rows: StrikeRecord[], key: keyof StrikeRecord): RiskRow[] {
   const buckets = new Map<string, { total_count: number; damage_count: number }>();
   rows.forEach((row) => {
-    const category = String(row[key] || "Unknown");
+    const category = categoryValue(row, key);
     const bucket = buckets.get(category) ?? { total_count: 0, damage_count: 0 };
     bucket.total_count += 1;
     bucket.damage_count += Number(row.Damage_Binary || 0);
